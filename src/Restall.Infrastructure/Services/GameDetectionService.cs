@@ -3,6 +3,7 @@
 
 using Microsoft.Extensions.Logging;
 using Restall.Application.DTOs;
+using Restall.Application.Helpers;
 using Restall.Application.Interfaces.Driven;
 using Restall.Domain.Entities;
 using Restall.Infrastructure.Helpers;
@@ -62,13 +63,7 @@ internal sealed partial class GameDetectionService : IGameDetectionService
                 ));
             }
 
-            var deduped = allGames
-                .GroupBy(g => g.InstallFolder, StringComparer.OrdinalIgnoreCase)
-                .SelectMany(s => s.GroupBy(g => g.ExecutablePath,
-                    StringComparer.OrdinalIgnoreCase))
-                .Select(g => g.OrderByDescending(x => x.PlatformId != null).First())
-                .ToList<Game?>();
-
+            var deduped = ScannedGameMerger.Merge(allGames);
 
             var engineCache = new ConcurrentDictionary<(string root, Game.Platform platform),
                 (string? path, Game.Engine engine)>();

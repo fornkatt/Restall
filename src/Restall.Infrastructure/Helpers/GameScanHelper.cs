@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 using Microsoft.Win32;
+using Restall.Application.DTOs.GameScanDTOs;
 using System.Runtime.Versioning;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -14,8 +15,29 @@ internal static class GameScanHelper
     private const string SoftwareRegistryPath = @"SOFTWARE\";
     private const string Wow64RegistryPath = @"SOFTWARE\Wow6432Node\";
 
+    internal static SourceAvailability GetPathAvailability(string path)
+    {
+        try
+        {
+            File.GetAttributes(path);
+            return SourceAvailability.Found(path);
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            return SourceAvailability.AccessDenied(path, ex);
+        }
+        catch (FileNotFoundException)
+        {
+            return SourceAvailability.NotFound(path);
+        }
+        catch (DirectoryNotFoundException)
+        {
+            return SourceAvailability.NotFound(path);
+        }
+    }
+
     internal static string? NormalizePath(string? path)
-    => NormalizePath(path, Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        => NormalizePath(path, Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
 
     internal static string? NormalizePath(string? path, char separator, char altSeparator)
     {
@@ -31,8 +53,10 @@ internal static class GameScanHelper
 
     internal static string ReadJsonString(JsonElement json, string key) =>
         json.TryGetProperty(key, out var value) &&
-        value.ValueKind == JsonValueKind.String ? value.GetString()
-                                                   ?? string.Empty : string.Empty;
+        value.ValueKind == JsonValueKind.String
+            ? value.GetString()
+              ?? string.Empty
+            : string.Empty;
 
     [SupportedOSPlatform("windows")]
     internal static string? ReadRegistry(string keyPath, string valueName)
@@ -160,6 +184,6 @@ internal static class GameScanHelper
         Path.Combine("bin", "x64"),
         Path.Combine("bin", "x86"),
         Path.Combine("bin", "win64"),
-        Path.Combine("bin","Win64_Shipping_Client")
+        Path.Combine("bin", "Win64_Shipping_Client")
     ];
 }
