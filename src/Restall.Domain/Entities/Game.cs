@@ -10,6 +10,7 @@ public sealed class Game
 
     // TODO: null Name, ExecutablePath and InstallFolder are malformed, consider skipping them and making non-nullable
     // TODO: INCLUDE APPID
+    // TODO: CREATE DTO => SCANNEDGAME
     public string? Name { get; init; }
     public Platform PlatformName { get; set; } = Platform.Unknown;
     public Engine EngineName { get; set; } = Engine.Unknown;

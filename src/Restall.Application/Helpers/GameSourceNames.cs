@@ -16,7 +16,7 @@ public static class GameSourceNames
         GameSource.EAApp => "EA app",
         GameSource.UbisoftConnect => "Ubisoft Connect",
         GameSource.XboxApp => "Xbox app",
-        GameSource.Custom => "Custom folders",
+        GameSource.CustomFolders => "Custom folders",
         _ => throw new ArgumentOutOfRangeException(nameof(source), source, null)
 
     };

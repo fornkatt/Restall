@@ -12,5 +12,5 @@ public enum GameSource
     EAApp,
     UbisoftConnect,
     XboxApp,
-    Custom
+    CustomFolders
 }

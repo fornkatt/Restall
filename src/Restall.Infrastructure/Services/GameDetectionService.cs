@@ -14,6 +14,10 @@ namespace Restall.Infrastructure.Services;
 // TODO: Look for more options to refactor this.
 // TODO: surface Result/Result<T> in applicable methods. Use ErrorType, log at call-site if appropriate
 // TODO(logging-refactor): just swap the logging implementations
+// TODO: Get rid of MaxDegreeOfParallelism with measuring and caching the exe,
+// TODO: engine and bitness per installfolder
+// TODO: Create local DB to check only new or changed games get inspected.
+
 internal sealed partial class GameDetectionService : IGameDetectionService
 {
     private readonly IEnumerable<IPlatformScannerService> _platformScannerService;
