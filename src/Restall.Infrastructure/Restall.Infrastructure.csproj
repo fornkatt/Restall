@@ -75,6 +75,9 @@
       <Compile Update="Scanners\CustomFolderScanner.Logging.cs">
         <DependentUpon>CustomFolderScanner.cs</DependentUpon>
       </Compile>
+      <Compile Update="Services\GameExecutableReader.Logging.cs">
+        <DependentUpon>GameExecutableReader.cs</DependentUpon>
+      </Compile>
     </ItemGroup>
 
     <ItemGroup>

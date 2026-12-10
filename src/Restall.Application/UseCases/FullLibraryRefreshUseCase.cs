@@ -7,6 +7,7 @@ using Restall.Application.Common.Enums;
 using Restall.Application.DTOs;
 using Restall.Application.DTOs.RenoDXDTOs;
 using Restall.Application.DTOs.Responses;
+using Restall.Application.Helpers;
 using Restall.Application.Interfaces.Driven;
 using Restall.Application.Interfaces.Driving;
 using Restall.Application.Services;
@@ -22,6 +23,7 @@ public sealed partial class FullLibraryRefreshUseCase : IFullLibraryRefreshUseCa
     private readonly IGameDetectionService _gameDetectionService;
     private readonly IGameArtworkService _gameArtworkService;
     private readonly IModDetectionService _modDetectionService;
+    private readonly IGameExecutableReader _gameExecutableReader;
     private readonly IVersionCatalog _versionCatalog;
     private readonly IParseService _parseService;
     private readonly IRenoDXModSourceService _renoDXModSourceService;
@@ -37,6 +39,7 @@ public sealed partial class FullLibraryRefreshUseCase : IFullLibraryRefreshUseCa
         IGameDetectionService gameDetectionService,
         IGameArtworkService gameArtworkService,
         IModDetectionService modDetectionService,
+        IGameExecutableReader gameExecutableReader,
         IVersionCatalog versionCatalog,
         IParseService parseService,
         IRenoDXModSourceService renoDXModSourceService,
@@ -49,6 +52,7 @@ public sealed partial class FullLibraryRefreshUseCase : IFullLibraryRefreshUseCa
         _gameDetectionService = gameDetectionService;
         _gameArtworkService = gameArtworkService;
         _modDetectionService = modDetectionService;
+        _gameExecutableReader = gameExecutableReader;
         _versionCatalog = versionCatalog;
         _parseService = parseService;
         _renoDXModSourceService = renoDXModSourceService;
@@ -199,6 +203,15 @@ public sealed partial class FullLibraryRefreshUseCase : IFullLibraryRefreshUseCa
             // TODO: handle multiple mods found with user choice
             game.ReShade = reShade.Value?.FirstOrDefault();
             game.RenoDX = renoDX.Value?.FirstOrDefault();
+
+            var gameExecutables = _gameExecutableReader.ReadGameExecutables(game.ExecutablePath!);
+
+            game.DetectedArchitecture = gameExecutables.IsSuccess
+                ? GameArchitectureResolver.Resolve(gameExecutables.Value)
+                : null;
+
+            if (game.DetectedArchitecture != null)
+                LogGameArchitectureDetected(game.Name!, game.DetectedArchitecture.Value);
 
             gameEntries.Add(_gameEntryAssembler.Assemble(game));
         }
