@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 using Microsoft.Extensions.Logging;
+using Restall.Application.Helpers;
 using Restall.Application.Interfaces.Driven;
 using Restall.Domain.Entities;
 using Restall.Infrastructure.Helpers;
@@ -154,7 +155,7 @@ internal sealed partial class EngineDetectionService : IEngineDetectionService
             try
             {
                 if (Directory.GetFiles(dir, "*.exe")
-                    .Any(f => !GameScanHelper.NonGameExecutable(Path.GetFileNameWithoutExtension(f))))
+                    .Any(f => !GameExecutableFilter.NonGameExecutable(Path.GetFileNameWithoutExtension(f))))
                 {
                     if (depth > 0)
                         LogExecutableViaBFSFound(depth, dir);
