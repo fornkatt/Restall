@@ -7,12 +7,20 @@ using Restall.Application.DTOs.RenoDXDTOs;
 using Restall.Application.Helpers;
 using Restall.Application.Interfaces.Driven;
 using Restall.Application.Stores;
+using Restall.Domain.Common.Enums;
 using Restall.Domain.Entities;
 
 namespace Restall.Application.Services;
 
 public sealed partial class GameEntryAssembler
 {
+    private const Architecture DefaultArchitecture = Architecture.X64;
+
+    private const string DefaultArchitectureHintText =
+        "Bitness not detected, the default is 64-bit. Look up which one this game uses.";
+
+    private const string KnownArchitectureHintText = "Recommended for this game. Change it if it is wrong.";
+
     private readonly ILogger<GameEntryAssembler> _logger;
     private readonly RenoDXCatalog _renoDXCatalog;
     private readonly IUpdateCheckService _updateCheckService;
@@ -37,14 +45,21 @@ public sealed partial class GameEntryAssembler
 
         LogRenoDXModMatch(game.Name ?? "Unknown", match);
 
-        var architecture = ArchitectureRecommender.Recommend(game.ReShade, game.RenoDX, game.DetectedArchitecture,
+        var knownArchitecture = ArchitectureRecommender.Recommend(game.ReShade, game.RenoDX, game.DetectedArchitecture,
             match);
+        var architecture = knownArchitecture ?? DefaultArchitecture;
+        var architectureHintText = GetRecommendedArchitectureHintText(knownArchitecture);
         var renoDXEntry = RenoDXEntryBuilder.Build(game.RenoDX, game.HasReShade, game.EngineName, architecture,
             match, renoDXModDatabase.IsGameModListLoaded, snapshot, nightlies);
         var reShadeUpdate = game.ReShade is null ? null : _updateCheckService.CheckReShadeUpdate(game.ReShade);
 
-        return new GameEntry(game, architecture, renoDXEntry, reShadeUpdate);
+        return new GameEntry(game, architecture, architectureHintText, renoDXEntry, reShadeUpdate);
     }
+
+    private static string GetRecommendedArchitectureHintText(Architecture? knownArchitecture) =>
+        knownArchitecture is null
+            ? DefaultArchitectureHintText
+            : KnownArchitectureHintText;
 
     private void LogRenoDXModMatch(string gameName, RenoDXModMatch match)
     {

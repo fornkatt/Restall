@@ -26,7 +26,8 @@ public sealed class ModSelectionDialogService : IModSelectionDialogService
         _versionCatalog = versionCatalog;
     }
 
-    public async Task<ReShadeInstallSelectionDto?> ShowReShadeInstallDialogAsync(Architecture recommendedArchitecture)
+    public async Task<ReShadeInstallSelectionDto?> ShowReShadeInstallDialogAsync(Architecture recommendedArchitecture,
+        string recommendedArchitectureHintText)
     {
         var mainWindow = (Avalonia.Application.Current?.ApplicationLifetime
             as IClassicDesktopStyleApplicationLifetime)?.MainWindow;
@@ -40,7 +41,7 @@ public sealed class ModSelectionDialogService : IModSelectionDialogService
             return null;
         }
 
-        var vm = new ReShadeInstallDialogViewModel(versions, recommendedArchitecture);
+        var vm = new ReShadeInstallDialogViewModel(versions, recommendedArchitecture, recommendedArchitectureHintText);
         var dialog = new ReShadeInstallDialog { DataContext = vm };
 
         await dialog.ShowDialog(mainWindow);

@@ -11,7 +11,7 @@ public sealed class ReShadeInstallDialogViewModelTests
     [Fact]
     public void BuildResult_RecommendedArchitectureIsX32_ReturnsSelectionWithX32()
     {
-        var sut = new ReShadeInstallDialogViewModel(["6.5.0"], Architecture.X32);
+        var sut = new ReShadeInstallDialogViewModel(["6.5.0"], Architecture.X32, "Test hint");
 
         var actual = sut.BuildResult();
 
@@ -21,7 +21,7 @@ public sealed class ReShadeInstallDialogViewModelTests
     [Fact]
     public void BuildResult_UserSelects64BitAfterX32Recommendation_ReturnsSelectionWithX64()
     {
-        var sut = new ReShadeInstallDialogViewModel(["6.5.0"], Architecture.X32)
+        var sut = new ReShadeInstallDialogViewModel(["6.5.0"], Architecture.X32, "Test hint")
         {
             Is64BitSelected = true
         };

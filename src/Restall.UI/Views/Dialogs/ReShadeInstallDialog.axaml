@@ -185,7 +185,7 @@
                                  Content="32-bit"
                                  IsChecked="{Binding Is32BitSelected}" />
                 </Grid>
-                <TextBlock Text="Recommended for this game. Change it if it is wrong."
+                <TextBlock Text="{Binding RecommendedArchitectureHintText}"
                            FontSize="11"
                            Opacity="0.7"
                            TextWrapping="Wrap"

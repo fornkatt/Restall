@@ -11,6 +11,8 @@ namespace Restall.UI.Interfaces;
 
 public interface IModSelectionDialogService
 {
-    Task<ReShadeInstallSelectionDto?> ShowReShadeInstallDialogAsync(Architecture recommendedArchitecture);
+    Task<ReShadeInstallSelectionDto?> ShowReShadeInstallDialogAsync(Architecture recommendedArchitecture,
+        string recommendedArchitectureHintText);
+
     Task<RenoDXTagInfo?> ShowRenoDXInstallDialogAsync(IReadOnlyList<RenoDXTagInfo> nightlies);
 }

@@ -16,10 +16,12 @@ public sealed partial class ReShadeInstallDialogViewModel : ObservableObject
 {
     public ReShadeInstallDialogViewModel(
         IReadOnlyList<string> availableVersions,
-        Architecture recommendedArchitecture
+        Architecture recommendedArchitecture,
+        string recommendedArchitectureHintText
     )
     {
         AvailableVersions = availableVersions;
+        RecommendedArchitectureHintText = recommendedArchitectureHintText;
         SelectedVersion = availableVersions.FirstOrDefault();
         SelectedFilenameOption = FileNameOptions.FirstOrDefault();
         SelectedExtensionOption = ExtensionOptions.FirstOrDefault();
@@ -30,6 +32,8 @@ public sealed partial class ReShadeInstallDialogViewModel : ObservableObject
     public event EventHandler? CloseRequested;
 
     public IReadOnlyList<string> AvailableVersions { get; }
+
+    public string RecommendedArchitectureHintText { get; }
 
     public IReadOnlyList<ReShadeFileNameOption> FileNameOptions { get; } =
         ReShade.FullFileName

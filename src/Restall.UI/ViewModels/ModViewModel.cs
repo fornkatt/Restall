@@ -228,8 +228,8 @@ public sealed partial class ModViewModel : ViewModelBase
         if (SelectedGame?.GameEntry is not { } gameEntry)
             return;
 
-        var selection = await
-            _modSelectionDialogService.ShowReShadeInstallDialogAsync(gameEntry.RecommendedArchitecture);
+        var selection = await _modSelectionDialogService.ShowReShadeInstallDialogAsync(
+            gameEntry.RecommendedArchitecture, gameEntry.RecommendedArchitectureHintText);
 
         if (selection is null)
             return;

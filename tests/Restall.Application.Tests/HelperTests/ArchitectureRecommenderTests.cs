@@ -54,7 +54,7 @@ public class ArchitectureRecommenderTests
     }
 
     [Fact]
-    public void Recommend_GameModWithBothFiles_ReturnsX64()
+    public void Recommend_GameModWithBothFiles_ReturnsNothing()
     {
         var gameMod = s_gameModWith64BitFileOnly with
         {
@@ -63,7 +63,7 @@ public class ArchitectureRecommenderTests
 
         var actual = ArchitectureRecommender.Recommend(null, null, null, CreateGameModMatch(gameMod));
 
-        Assert.Equal(Architecture.X64, actual);
+        Assert.Null(actual);
     }
 
     [Fact]
@@ -94,11 +94,11 @@ public class ArchitectureRecommenderTests
     }
 
     [Fact]
-    public void Recommend_NothingInstalledAndNoMatch_ReturnsX64()
+    public void Recommend_NothingInstalledNoDetectionAndNoMatch_ReturnsNothing()
     {
         var actual = ArchitectureRecommender.Recommend(null, null, null, RenoDXModMatch.None);
 
-        Assert.Equal(Architecture.X64, actual);
+        Assert.Null(actual);
     }
 
     private static RenoDXModMatch CreateGameModMatch(RenoDXGameMod gameMod) =>

@@ -60,13 +60,23 @@ public class GameEntryAssemblerTests
             actual.RenoDXEntry.Notices);
     }
 
+    [Fact]
+    public void Assemble_GameWithoutBitnessEvidence_ReturnsX64AsRecommendedArchitecture()
+    {
+        var sut = CreateAssembler(new RenoDXCatalog(), new FakeUpdateCheckService());
+        var game = new Game { Name = "Test Game" };
+
+        var actual = sut.Assemble(game);
+
+        Assert.Equal(Architecture.X64, actual.RecommendedArchitecture);
+    }
+
     private static RenoDXCatalog CreateCatalogWithListedTestGame()
     {
         var catalog = new RenoDXCatalog();
         catalog.LoadModDatabase(new RenoDXModDatabase(
         [
-            new RenoDXGameMod("Test Game", RenoDXModStatus.Done, null, null, null,
-                null, null, null, null)
+            new RenoDXGameMod("Test Game", RenoDXModStatus.Done, null, null, null, null, null, null, null)
         ], [], []));
 
         return catalog;
