@@ -67,7 +67,7 @@ internal sealed partial class GameDetectionService : IGameDetectionService
                 ));
             }
 
-            var deduped = ScannedGameMerger.Merge(allGames);
+            var deduped = DeduplicateLegacy(allGames);
 
             var engineCache = new ConcurrentDictionary<(string root, Game.Platform platform),
                 (string? path, Game.Engine engine)>();
@@ -137,4 +137,16 @@ internal sealed partial class GameDetectionService : IGameDetectionService
                 Message: "Failed to scan game libraries. Please try rescanning.");
         }
     }
+
+    // TODO(scanner-refactor): temporary, deleted with this class in Phase E.
+    private static List<Game> DeduplicateLegacy(IEnumerable<Game> games) =>
+    [
+        ..games
+            .GroupBy(g => g.InstallFolder, StringComparer.OrdinalIgnoreCase)
+            .SelectMany(s => s.GroupBy(g => g.ExecutablePath, StringComparer.OrdinalIgnoreCase))
+            .Select(g => g.OrderByDescending(x => x.PlatformId != null).First())
+    ];
+
 }
+
+

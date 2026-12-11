@@ -13,5 +13,5 @@ public interface IGameScanner
 {
     GameSource Source { get; }
     SourceAvailability CheckAvailability();
-    Task<Result<ImmutableArray<Game>>> ScanAsync(CancellationToken cancellationToken = default);
+    Task<Result<ImmutableArray<ScannedGame>>> ScanAsync(CancellationToken cancellationToken = default);
 }

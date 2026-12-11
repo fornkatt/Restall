@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Johan Lager & Kristofer Sell & Filip Klaic
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+using Restall.Application.DTOs.GameScanDTOs;
 using Restall.Application.Helpers;
 using Restall.Domain.Entities;
 
@@ -60,6 +61,22 @@ public class ScannedGameMergerTests
         Assert.Equal(2, result.Length);
     }
 
-    private static Game CreateGame(string installFolder, string? platformId = null, string name = "Game") =>
-        new() { Name = name, InstallFolder = installFolder, PlatformId = platformId };
+    [Fact]
+    public void Merge_SameFolderDifferentExecutableHints_KeepsBoth()
+    {
+        // Act
+        var result = ScannedGameMerger.Merge(
+        [
+            CreateGame("C:/Games/MassEffect", executableHint: "C:/Games/MassEffect/ME1"),
+            CreateGame("C:/Games/MassEffect", executableHint: "C:/Games/MassEffect/ME2")
+        ]);
+        // Assert
+        Assert.Equal(2, result.Length);
+    }
+
+
+    private static ScannedGame CreateGame(string installFolder, string? platformId = null,
+        string? executableHint = null, string name = "Game") =>
+        new(name, installFolder, Game.Platform.Unknown, platformId, executableHint);
+
 }
