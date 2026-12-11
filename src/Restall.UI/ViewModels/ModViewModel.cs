@@ -228,7 +228,8 @@ public sealed partial class ModViewModel : ViewModelBase
         if (SelectedGame?.GameEntry is not { } gameEntry)
             return;
 
-        var selection = await _modSelectionDialogService.ShowReShadeInstallDialogAsync();
+        var selection = await
+            _modSelectionDialogService.ShowReShadeInstallDialogAsync(gameEntry.RecommendedArchitecture);
 
         if (selection is null)
             return;
@@ -236,7 +237,7 @@ public sealed partial class ModViewModel : ViewModelBase
         var request = new InstallReShadeRequest(
             SelectedGame!.GetGame(),
             SelectedReShadeBranch,
-            gameEntry.RecommendedArchitecture,
+            selection.Architecture,
             selection.Version,
             ReShade.GetFileName(selection.Filename, selection.FileExtension)
         );

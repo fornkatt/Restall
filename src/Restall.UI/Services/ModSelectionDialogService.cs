@@ -4,6 +4,7 @@
 using Avalonia.Controls.ApplicationLifetimes;
 using Restall.Application.DTOs.RenoDXDTOs;
 using Restall.Application.Interfaces.Driven;
+using Restall.Domain.Common.Enums;
 using Restall.Domain.Entities;
 using Restall.UI.DTOs;
 using Restall.UI.Interfaces;
@@ -25,7 +26,7 @@ public sealed class ModSelectionDialogService : IModSelectionDialogService
         _versionCatalog = versionCatalog;
     }
 
-    public async Task<ReShadeInstallSelectionDto?> ShowReShadeInstallDialogAsync()
+    public async Task<ReShadeInstallSelectionDto?> ShowReShadeInstallDialogAsync(Architecture recommendedArchitecture)
     {
         var mainWindow = (Avalonia.Application.Current?.ApplicationLifetime
             as IClassicDesktopStyleApplicationLifetime)?.MainWindow;
@@ -39,7 +40,7 @@ public sealed class ModSelectionDialogService : IModSelectionDialogService
             return null;
         }
 
-        var vm = new ReShadeInstallDialogViewModel(versions);
+        var vm = new ReShadeInstallDialogViewModel(versions, recommendedArchitecture);
         var dialog = new ReShadeInstallDialog { DataContext = vm };
 
         await dialog.ShowDialog(mainWindow);

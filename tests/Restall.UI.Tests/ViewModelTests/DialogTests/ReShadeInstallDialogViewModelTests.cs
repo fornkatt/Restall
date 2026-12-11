@@ -1,0 +1,33 @@
+// SPDX-FileCopyrightText: 2026 Johan Lager & Kristofer Sell & Filip Klaic
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+using Restall.Domain.Common.Enums;
+using Restall.UI.ViewModels.Dialogs;
+
+namespace Restall.UI.Tests.ViewModelTests.DialogTests;
+
+public sealed class ReShadeInstallDialogViewModelTests
+{
+    [Fact]
+    public void BuildResult_RecommendedArchitectureIsX32_ReturnsSelectionWithX32()
+    {
+        var sut = new ReShadeInstallDialogViewModel(["6.5.0"], Architecture.X32);
+
+        var actual = sut.BuildResult();
+
+        Assert.Equal(Architecture.X32, actual?.Architecture);
+    }
+
+    [Fact]
+    public void BuildResult_UserSelects64BitAfterX32Recommendation_ReturnsSelectionWithX64()
+    {
+        var sut = new ReShadeInstallDialogViewModel(["6.5.0"], Architecture.X32)
+        {
+            Is64BitSelected = true
+        };
+
+        var actual = sut.BuildResult();
+
+        Assert.Equal(Architecture.X64, actual?.Architecture);
+    }
+}
