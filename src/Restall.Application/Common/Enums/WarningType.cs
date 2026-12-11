@@ -10,5 +10,8 @@ public enum WarningType
     // RenoDX
     RenoDXModDatabaseIncomplete,
     RenoDXNightliesIncomplete,
-    RenoDXSnapshotFileListUnavailable
+    RenoDXSnapshotFileListUnavailable,
+
+    //Game Scan
+    GameScanEntriesSkipped
 }

@@ -5,7 +5,7 @@ using Restall.Domain.Entities;
 
 namespace Restall.Application.DTOs.GameScanDTOs;
 
-public record ScannedGame(
+public sealed record ScannedGame(
     string Name,
     string InstallFolder,
     Game.Platform Platform,
