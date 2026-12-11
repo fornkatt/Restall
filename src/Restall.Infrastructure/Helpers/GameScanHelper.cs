@@ -118,33 +118,6 @@ internal static class GameScanHelper
         return null;
     }
 
-    //TODO: CREATE MANIFEST FOR NONGAMEEXECUTABLE, NONGAME AND GETPREFERREDEXESUBFOLDERS
-    internal static bool NonGameExecutable(string exeNameWithoutExtension)
-    {
-        var keywords = new HashSet<string>()
-        {
-            "UbisoftConnectInstaller",
-            "EpicOnlineServiceInstaller",
-            "DirectXSetup",
-            "EOSBootstrapper",
-            "DXSETUP",
-            "vcredist",
-            "UnityCrashHandler",
-            "CrashReportClient",
-            "launcher",
-            "helper",
-            "crashpad",
-            "crashreport",
-            "setup",
-            "install",
-            "unins",
-            "redist",
-            "DedicatedServer"
-        };
-
-        return keywords.Any(k => exeNameWithoutExtension.Contains(k, StringComparison.OrdinalIgnoreCase));
-    }
-
     internal static bool NonGame(string name)
     {
         var nonGameArray = new HashSet<string>

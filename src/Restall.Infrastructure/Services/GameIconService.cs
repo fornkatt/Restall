@@ -60,7 +60,7 @@ internal sealed partial class GameIconService : IGameIconService
             return null;
 
         var exes = Directory.EnumerateFiles(executableDirectory, "*.exe")
-            .Where(e => !GameScanHelper.NonGameExecutable(Path.GetFileNameWithoutExtension(e)))
+            .Where(e => !GameExecutableFilter.NonGameExecutable(Path.GetFileNameWithoutExtension(e)))
             .ToArray();
 
         if (exes.Length == 0) return null;
