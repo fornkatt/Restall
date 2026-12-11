@@ -4,7 +4,6 @@
 using Restall.Application.Common;
 using Restall.Application.Common.Enums;
 using Restall.Application.DTOs.GameScanDTOs;
-using Restall.Domain.Entities;
 using System.Collections.Immutable;
 
 namespace Restall.Application.Interfaces.Driven;
