@@ -14,6 +14,7 @@ public interface IModSelectionDialogService
     Task<ReShadeInstallSelectionDto?> ShowReShadeInstallDialogAsync(Architecture recommendedArchitecture,
         string recommendedArchitectureHintText);
 
-    Task<RenoDXInstallSelection?> ShowRenoDXInstallDialogAsync(IReadOnlyList<RenoDXTagInfo> nightlies, bool canPickArchitecture,
-        Architecture recommendedArchitecture, string architecturePickHintText, string recommendedArchitectureHintText);
+    Task<RenoDXInstallSelection?> ShowRenoDXInstallDialogAsync(IReadOnlyList<RenoDXTagInfo> nightlies,
+        bool canPickArchitecture, Architecture recommendedArchitecture, string architecturePickHintText,
+        string recommendedArchitectureHintText);
 }
