@@ -5,10 +5,10 @@ using Microsoft.Extensions.Logging;
 
 namespace Restall.Infrastructure.Services;
 
-// Game Executable Reader Logging — EventId range: 2200 - 2249
+// Game Executable Reader Logging — EventId range: 2250 - 2299
 internal sealed partial class GameExecutableReader
 {
-    [LoggerMessage(EventId = 2200, Level = LogLevel.Warning,
+    [LoggerMessage(EventId = 2250, Level = LogLevel.Warning,
         Message = "Failed to read the game executables in \"{ExecutableDirectory}\"")]
     private partial void LogGameExecutablesReadFailure(string executableDirectory, Exception ex);
 }
