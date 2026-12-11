@@ -71,12 +71,37 @@ public class GameEntryAssemblerTests
         Assert.Equal(Architecture.X64, actual.RecommendedArchitecture);
     }
 
+    [Fact]
+    public void Assemble_GameModWithBothFilesAndReShadeInstalled_ReturnsEntryWithoutArchitecturePick()
+    {
+        var sut = CreateAssembler(CreateCatalogWithTwoBuildTestGame(), new FakeUpdateCheckService());
+        var game = new Game { Name = "Test Game", ReShade = new ReShade { Arch = Architecture.X64 } };
+
+        var actual = sut.Assemble(game);
+
+        Assert.False(actual.RenoDXEntry.CanPickArchitecture);
+    }
+
     private static RenoDXCatalog CreateCatalogWithListedTestGame()
     {
         var catalog = new RenoDXCatalog();
         catalog.LoadModDatabase(new RenoDXModDatabase(
         [
             new RenoDXGameMod("Test Game", RenoDXModStatus.Done, null, null, null, null, null, null, null)
+        ], [], []));
+
+        return catalog;
+    }
+
+    private static RenoDXCatalog CreateCatalogWithTwoBuildTestGame()
+    {
+        var catalog = new RenoDXCatalog();
+
+        catalog.LoadModDatabase(new RenoDXModDatabase(
+        [
+            new RenoDXGameMod("Test Game", RenoDXModStatus.Done, null,
+                "https://restalltests.com/renodx-game.addon64", "https://restalltests.com/renodx-game.addon32",
+                null, null, null, null)
         ], [], []));
 
         return catalog;

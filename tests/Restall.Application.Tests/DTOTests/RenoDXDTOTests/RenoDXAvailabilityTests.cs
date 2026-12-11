@@ -17,5 +17,6 @@ public class RenoDXAvailabilityTests
         Assert.Null(availability.ManualSource);
         Assert.Empty(availability.Notices);
         Assert.Null(availability.GenericAddonInfo);
+        Assert.False(availability.CanPickArchitecture);
     }
 }

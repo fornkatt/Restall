@@ -23,7 +23,8 @@ public static class RenoDXAvailabilityResolver
             notices.Add(RenoDXAvailability.Notice.InstalledArchitectureMismatch);
 
         var installedAddonFilename = installedRenoDX?.Arch == architecture ? installedRenoDX.OriginalName : null;
-        var engineFallbackAddonFilename = match.Kind == RenoDXModMatch.MatchKind.None && isGameModListLoaded
+        var isEngineFallbackAllowed = match.Kind == RenoDXModMatch.MatchKind.None && isGameModListLoaded;
+        var engineFallbackAddonFilename = isEngineFallbackAllowed
             ? GetEngineFallbackAddonFilename(engine, architecture)
             : null;
         var addonFilename = installedAddonFilename
@@ -71,8 +72,16 @@ public static class RenoDXAvailabilityResolver
         if (downloadOptions is null && manualSource is null && !hasBuildForOtherArchitecture)
             notices.Add(RenoDXAvailability.Notice.NoDownloadListed);
 
-        return new RenoDXAvailability(true, downloadOptions, manualSource, notices.ToImmutable(),
-            genericAddonInfo);
+        var otherEngineFallbackAddonFilename = isEngineFallbackAllowed
+            ? GetEngineFallbackAddonFilename(engine, GetOtherArchitecture(architecture))
+            : null;
+        var canPickArchitecture = !hasReShade
+                                  && downloadOptions is not null
+                                  && (HasBuildForOtherArchitecture(match, architecture)
+                                      || otherEngineFallbackAddonFilename is not null);
+
+        return new RenoDXAvailability(true, downloadOptions, manualSource, notices.ToImmutable(), genericAddonInfo,
+            canPickArchitecture);
     }
 
     private static string? GetEngineFallbackAddonFilename(Game.Engine engine, Architecture architecture) =>
@@ -83,12 +92,11 @@ public static class RenoDXAvailabilityResolver
             _ => null
         };
 
-    private static bool HasBuildForOtherArchitecture(RenoDXModMatch match, Architecture architecture)
-    {
-        var otherArchitecture = architecture == Architecture.X32 ? Architecture.X64 : Architecture.X32;
+    private static bool HasBuildForOtherArchitecture(RenoDXModMatch match, Architecture architecture) =>
+        match.GetAddonFilename(GetOtherArchitecture(architecture)) is not null;
 
-        return match.GetAddonFilename(otherArchitecture) is not null;
-    }
+    private static Architecture GetOtherArchitecture(Architecture architecture) =>
+        architecture == Architecture.X32 ? Architecture.X64 : Architecture.X32;
 
     private static Uri? GetDirectUrl(string addonFilename, RenoDXGameMod? gameMod) =>
         RenoDXGenericAddons.GetGenericAddonDownloadUrl(addonFilename) ?? gameMod?.GetDownloadUrl(addonFilename);

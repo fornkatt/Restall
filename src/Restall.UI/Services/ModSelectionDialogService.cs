@@ -49,7 +49,11 @@ public sealed class ModSelectionDialogService : IModSelectionDialogService
         return vm.WasConfirmed ? vm.BuildResult() : null;
     }
 
-    public async Task<RenoDXTagInfo?> ShowRenoDXInstallDialogAsync(IReadOnlyList<RenoDXTagInfo> nightlies)
+    public async Task<RenoDXInstallSelection?> ShowRenoDXInstallDialogAsync(
+        IReadOnlyList<RenoDXTagInfo> nightlies,
+        bool canPickArchitecture, Architecture recommendedArchitecture,
+        string architecturePickHintText,
+        string recommendedArchitectureHintText)
     {
         var mainWindow = (Avalonia.Application.Current?.ApplicationLifetime
             as IClassicDesktopStyleApplicationLifetime)?.MainWindow;
@@ -57,10 +61,11 @@ public sealed class ModSelectionDialogService : IModSelectionDialogService
         if (mainWindow is null)
             return null;
 
-        if (nightlies.Count == 0)
+        if (nightlies.Count == 0 && !canPickArchitecture)
             return null;
 
-        var vm = new RenoDXInstallDialogViewModel(nightlies);
+        var vm = new RenoDXInstallDialogViewModel(nightlies, canPickArchitecture, recommendedArchitecture,
+            architecturePickHintText, recommendedArchitectureHintText);
         var dialog = new RenoDXInstallDialog { DataContext = vm };
 
         await dialog.ShowDialog(mainWindow);

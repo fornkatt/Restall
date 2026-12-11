@@ -288,22 +288,29 @@ public sealed partial class ModViewModel : ViewModelBase
         if (SelectedRenoDXBranch is not { } branch)
             return;
 
+        var gameEntry = game.GameEntry;
+        var renoDXEntry = gameEntry.RenoDXEntry;
+        var architecture = gameEntry.RecommendedArchitecture;
         string? nightlyVersion = null;
 
-        if (branch is RenoDX.Branch.Nightly)
+        if (branch is RenoDX.Branch.Nightly || renoDXEntry.CanPickArchitecture)
         {
-            var nightlies = game.RenoDXEntry.DownloadOptions?.Nightlies ?? [];
+            ImmutableArray<RenoDXTagInfo> nightlies = branch is RenoDX.Branch.Nightly
+                ? renoDXEntry.DownloadOptions?.Nightlies ?? []
+                : [];
+            var selection = await _modSelectionDialogService.ShowRenoDXInstallDialogAsync(nightlies,
+                renoDXEntry.CanPickArchitecture, gameEntry.RecommendedArchitecture,
+                renoDXEntry.ArchitecturePickHintText, gameEntry.RecommendedArchitectureHintText);
 
-            var selectedTag = await _modSelectionDialogService.ShowRenoDXInstallDialogAsync(nightlies);
-
-            if (selectedTag is null)
+            if (selection is null)
                 return;
 
-            nightlyVersion = selectedTag.Version;
+            architecture = selection.Architecture;
+            nightlyVersion = selection.NightlyVersion;
         }
 
         await RunRenoDXInstallAsync(game,
-            new RenoDXInstallRequest(game.GetGame(), branch, nightlyVersion));
+            new RenoDXInstallRequest(game.GetGame(), branch, architecture, nightlyVersion));
     }
 
     private async Task RunRenoDXInstallAsync(GameModViewModel game, RenoDXInstallRequest request)
@@ -471,7 +478,8 @@ public sealed partial class ModViewModel : ViewModelBase
         if (SelectedRenoDXBranch is not { } branch)
             return;
 
-        await RunRenoDXInstallAsync(game, new RenoDXInstallRequest(game.GetGame(), branch));
+        await RunRenoDXInstallAsync(game,
+            new RenoDXInstallRequest(game.GetGame(), branch, game.GameEntry.RecommendedArchitecture));
     }
 
     private bool CanUninstallRenoDX => SelectedGame?.HasRenoDX ?? false;

@@ -8,10 +8,13 @@ using Restall.Application.DTOs;
 using Restall.Application.DTOs.RenoDXDTOs;
 using Restall.Application.DTOs.Requests;
 using Restall.Application.DTOs.Responses;
+using Restall.Application.Helpers;
 using Restall.Application.Interfaces.Driven;
 using Restall.Application.Interfaces.Driving;
 using Restall.Application.Logging;
 using Restall.Application.Services;
+using Restall.Application.Stores;
+using Restall.Domain.Common.Enums;
 using Restall.Domain.Entities;
 
 namespace Restall.Application.UseCases;
@@ -25,6 +28,7 @@ public sealed partial class InstallRenoDXUseCase : IInstallRenoDXUseCase
     private readonly IModDetectionService _modDetectionService;
     private readonly IFileService _fileService;
     private readonly IPathService _pathService;
+    private readonly RenoDXCatalog _renoDXCatalog;
     private readonly GameEntryAssembler _gameEntryAssembler;
 
     public InstallRenoDXUseCase(
@@ -34,6 +38,7 @@ public sealed partial class InstallRenoDXUseCase : IInstallRenoDXUseCase
         IModDetectionService modDetectionService,
         IFileService fileService,
         IPathService pathService,
+        RenoDXCatalog renoDXCatalog,
         GameEntryAssembler gameEntryAssembler
     )
     {
@@ -43,6 +48,7 @@ public sealed partial class InstallRenoDXUseCase : IInstallRenoDXUseCase
         _modDetectionService = modDetectionService;
         _fileService = fileService;
         _pathService = pathService;
+        _renoDXCatalog = renoDXCatalog;
         _gameEntryAssembler = gameEntryAssembler;
     }
 
@@ -53,12 +59,12 @@ public sealed partial class InstallRenoDXUseCase : IInstallRenoDXUseCase
 
         var game = request.Game;
         var gameName = game.Name ?? "Unknown";
-        var gameEntry = _gameEntryAssembler.Assemble(game);
+        var availability = ResolveAvailability(game, request.Architecture);
 
-        if (gameEntry.RenoDXEntry.DownloadOptions is not { } downloadOptions)
+        if (availability.DownloadOptions is not { } downloadOptions)
         {
             LogRenoDXDownloadNotFound(gameName);
-            return new RenoDXInstallResponse(false, GetNoDownloadMessage(gameEntry.RenoDXEntry.ManualSource));
+            return new RenoDXInstallResponse(false, GetNoDownloadMessage(availability.ManualSource));
         }
 
         if (GetDownloadSource(downloadOptions, request) is not { } downloadSource)
@@ -70,7 +76,7 @@ public sealed partial class InstallRenoDXUseCase : IInstallRenoDXUseCase
         var filename = downloadOptions.Filename;
 
         _logger.ModInstallationStart("RenoDX", filename,
-            gameEntry.RecommendedArchitecture.ToString(), gameName,
+            request.Architecture, gameName,
             game.ExecutablePath ?? "Unknown");
 
         var isCached = downloadSource.CanReuseCachedFile && _fileService.FileExists(downloadSource.DestinationPath);
@@ -101,7 +107,7 @@ public sealed partial class InstallRenoDXUseCase : IInstallRenoDXUseCase
             SelectedName = downloadOptions.IsInstalledFile ? game.RenoDX?.SelectedName ?? filename : filename,
             OriginalName = filename,
             BranchName = request.Branch,
-            Arch = gameEntry.RecommendedArchitecture,
+            Arch = request.Architecture,
             Version = renoDXVersion.Value
         };
 
@@ -141,10 +147,19 @@ public sealed partial class InstallRenoDXUseCase : IInstallRenoDXUseCase
                 GetFailureAfterRemovalMessage(installResult.ErrorType, filename), _gameEntryAssembler.Assemble(game));
         }
 
-        _logger.ModInstallationComplete("RenoDX", filename, renoDX.Arch.ToString(), gameName);
+        _logger.ModInstallationComplete("RenoDX", filename, renoDX.Arch, gameName);
 
         return new RenoDXInstallResponse(true,
             GetSuccessMessage(filename, renoDX.Version), _gameEntryAssembler.Assemble(game));
+    }
+
+    private RenoDXAvailability ResolveAvailability(Game game, Architecture architecture)
+    {
+        var renoDXModDatabase = _renoDXCatalog.ModDatabase;
+        var match = RenoDXModMatcher.Match(game.Name, renoDXModDatabase);
+
+        return RenoDXAvailabilityResolver.Resolve(game.RenoDX, game.HasReShade, game.EngineName, architecture, match,
+            renoDXModDatabase.IsGameModListLoaded, _renoDXCatalog.Snapshot, _renoDXCatalog.Nightlies);
     }
 
     private DownloadSource? GetDownloadSource(RenoDXDownloadOptions downloadOptions, RenoDXInstallRequest request) =>
