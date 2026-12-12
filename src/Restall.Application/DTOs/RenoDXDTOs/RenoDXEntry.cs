@@ -28,6 +28,8 @@ namespace Restall.Application.DTOs.RenoDXDTOs;
 /// <param name="Links">All links associated with the mod.</param>
 /// <param name="Notices">Notices the app needs to convey to the user through the UI.</param>
 /// <param name="GenericAddonInfo">Holds all information about the various generic mods available.</param>
+/// <param name="CanPickArchitecture">Whether the user picks the bitness when installing the mod.</param>
+/// <param name="ArchitecturePickHintText">The text that explains why the user picks the bitness.</param>
 public sealed record RenoDXEntry(
     bool IsSupported,
     // What the user can get
@@ -47,4 +49,6 @@ public sealed record RenoDXEntry(
     ImmutableArray<RenoDXModLink> Links,
     // Restall additions
     ImmutableArray<string> Notices,
-    RenoDXGenericAddonInfo? GenericAddonInfo);
+    RenoDXGenericAddonInfo? GenericAddonInfo,
+    bool CanPickArchitecture,
+    string ArchitecturePickHintText);

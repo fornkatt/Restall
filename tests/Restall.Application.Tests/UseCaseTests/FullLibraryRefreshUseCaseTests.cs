@@ -4,11 +4,13 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using Restall.Application.Common;
 using Restall.Application.Common.Enums;
+using Restall.Application.DTOs;
 using Restall.Application.DTOs.RenoDXDTOs;
 using Restall.Application.Services;
 using Restall.Application.Stores;
 using Restall.Application.Tests.Fakes;
 using Restall.Application.UseCases;
+using Restall.Domain.Common.Enums;
 using Restall.Domain.Entities;
 
 namespace Restall.Application.Tests.UseCaseTests;
@@ -16,6 +18,7 @@ namespace Restall.Application.Tests.UseCaseTests;
 public class FullLibraryRefreshUseCaseTests
 {
     private readonly FakeGameDetectionService _gameDetectionService = new();
+    private readonly FakeGameExecutableReader _gameExecutableReader = new();
     private readonly FakeParseService _parseService = new();
     private readonly FakeRenoDXModSourceService _renoDXModSourceService = new();
     private readonly RenoDXCatalog _renoDXCatalog = new();
@@ -117,6 +120,40 @@ public class FullLibraryRefreshUseCaseTests
         Assert.Same(s_snapshot, _renoDXCatalog.Snapshot);
     }
 
+    [Fact]
+    public async Task ExecuteAsync_GameExeIs32BitNextTo64BitToolAndModHasOnly64BitFile_ReturnsEntryRecommending32Bit()
+    {
+        ArrangeSuccessfulRefresh();
+        _renoDXModSourceService.ReturnGameMods(
+            [s_testGameMod with { SnapshotUrl = "https://restalltests.com/renodx-testgame.addon64" }]);
+        _gameExecutableReader.ReturnGameExecutables(
+            new GameExecutable("TestGame.exe", Architecture.X32, ImportsGraphicsLibrary: true),
+            new GameExecutable("padconfig.exe", Architecture.X64, ImportsGraphicsLibrary: false));
+        var sut = CreateUseCase();
+
+        var actual = await sut.ExecuteAsync();
+        var entry = Assert.Single(actual.GameEntries);
+
+        Assert.Equal(Architecture.X32, entry.RecommendedArchitecture);
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_GameShips32BitAnd64BitExeAndModHasOnly32BitFile_ReturnsEntryRecommending32Bit()
+    {
+        ArrangeSuccessfulRefresh();
+        _renoDXModSourceService.ReturnGameMods(
+            [s_testGameMod with { SnapshotUrl32 = "https://restalltests.com/renodx-testgame.addon32" }]);
+        _gameExecutableReader.ReturnGameExecutables(
+            new GameExecutable("TestGame.exe", Architecture.X64, ImportsGraphicsLibrary: true),
+            new GameExecutable("TestGame32.exe", Architecture.X32, ImportsGraphicsLibrary: true));
+        var sut = CreateUseCase();
+
+        var actual = await sut.ExecuteAsync();
+        var entry = Assert.Single(actual.GameEntries);
+
+        Assert.Equal(Architecture.X32, entry.RecommendedArchitecture);
+    }
+
     private void ArrangeSuccessfulRefresh()
     {
         var testGame = new Game
@@ -139,6 +176,7 @@ public class FullLibraryRefreshUseCaseTests
             _gameDetectionService,
             new FakeGameArtworkService(),
             new FakeModDetectionService(),
+            _gameExecutableReader,
             new FakeVersionCatalog(),
             _parseService,
             _renoDXModSourceService,

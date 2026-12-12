@@ -49,7 +49,7 @@ public sealed class InstallReShadeUseCase : IInstallReShadeUseCase
     {
         UIThreadGuard.AssertNotOnUIThread();
 
-        _logger.ModInstallationStart("ReShade", request.SelectedFilename, request.Arch.ToString(),
+        _logger.ModInstallationStart("ReShade", request.SelectedFilename, request.Arch,
             request.Game.Name ?? "Unknown", request.Game.ExecutablePath ?? "Unknown");
 
         var reShade = new ReShade
@@ -176,7 +176,7 @@ public sealed class InstallReShadeUseCase : IInstallReShadeUseCase
             return new ModOperationResponse(false, request.Game, userMessage);
         }
 
-        _logger.ModInstallationComplete("ReShade", reShade.SelectedFilename, reShade.Arch.ToString(),
+        _logger.ModInstallationComplete("ReShade", reShade.SelectedFilename, reShade.Arch,
             request.Game.Name ?? "Unknown");
 
         return new ModOperationResponse(true, result.Value!,

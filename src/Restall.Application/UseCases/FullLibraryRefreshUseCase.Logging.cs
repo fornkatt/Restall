@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 using Microsoft.Extensions.Logging;
+using Restall.Domain.Common.Enums;
 
 namespace Restall.Application.UseCases;
 
@@ -27,4 +28,8 @@ public sealed partial class FullLibraryRefreshUseCase
     [LoggerMessage(EventId = 1254, Level = LogLevel.Warning,
         Message = "Failed to fetch the RenoDX Nightly releases — Service returned: \"{ErrorMessage}\"")]
     private partial void LogRenoDXNightliesFetchFailure(string? errorMessage, Exception? ex);
+
+    [LoggerMessage(EventId = 1255, Level = LogLevel.Debug,
+        Message = "Detected \"{GameName}\" as architecture {Arch}")]
+    private partial void LogGameArchitectureDetected(string gameName, Architecture arch);
 }

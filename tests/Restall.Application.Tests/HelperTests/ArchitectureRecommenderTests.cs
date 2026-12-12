@@ -23,7 +23,7 @@ public class ArchitectureRecommenderTests
         var installedRenoDX = new RenoDX { Arch = Architecture.X64 };
         var match = CreateGameModMatch(s_gameModWith64BitFileOnly);
 
-        var actual = ArchitectureRecommender.Recommend(installedReShade, installedRenoDX, match);
+        var actual = ArchitectureRecommender.Recommend(installedReShade, installedRenoDX, null, match);
 
         Assert.Equal(Architecture.X32, actual);
     }
@@ -34,7 +34,7 @@ public class ArchitectureRecommenderTests
         var installedRenoDX = new RenoDX { Arch = Architecture.X32 };
         var match = CreateGameModMatch(s_gameModWith64BitFileOnly);
 
-        var actual = ArchitectureRecommender.Recommend(null, installedRenoDX, match);
+        var actual = ArchitectureRecommender.Recommend(null, installedRenoDX, null, match);
 
         Assert.Equal(Architecture.X32, actual);
     }
@@ -48,24 +48,22 @@ public class ArchitectureRecommenderTests
             SnapshotUrl32 = "https://restalltests.com/renodx-game.addon32"
         };
 
-        var actual = ArchitectureRecommender.Recommend(null, null,
-            CreateGameModMatch(gameMod));
+        var actual = ArchitectureRecommender.Recommend(null, null, null, CreateGameModMatch(gameMod));
 
         Assert.Equal(Architecture.X32, actual);
     }
 
     [Fact]
-    public void Recommend_GameModWithBothFiles_ReturnsX64()
+    public void Recommend_GameModWithBothFiles_ReturnsNothing()
     {
         var gameMod = s_gameModWith64BitFileOnly with
         {
             SnapshotUrl32 = "https://restalltests.com/renodx-game.addon32"
         };
 
-        var actual = ArchitectureRecommender.Recommend(null, null,
-            CreateGameModMatch(gameMod));
+        var actual = ArchitectureRecommender.Recommend(null, null, null, CreateGameModMatch(gameMod));
 
-        Assert.Equal(Architecture.X64, actual);
+        Assert.Null(actual);
     }
 
     [Fact]
@@ -76,7 +74,7 @@ public class ArchitectureRecommenderTests
         var match = new RenoDXModMatch(null, null, unityGenericMod, RenoDXModMatch.MatchKind.Exact,
             []);
 
-        var actual = ArchitectureRecommender.Recommend(null, null, match);
+        var actual = ArchitectureRecommender.Recommend(null, null, null, match);
 
         Assert.Equal(Architecture.X32, actual);
     }
@@ -90,18 +88,17 @@ public class ArchitectureRecommenderTests
         var match = new RenoDXModMatch(null, unrealGenericMod, null, RenoDXModMatch.MatchKind.Exact,
             []);
 
-        var actual = ArchitectureRecommender.Recommend(null, null, match);
+        var actual = ArchitectureRecommender.Recommend(null, null, null, match);
 
         Assert.Equal(Architecture.X64, actual);
     }
 
     [Fact]
-    public void Recommend_NothingInstalledAndNoMatch_ReturnsX64()
+    public void Recommend_NothingInstalledNoDetectionAndNoMatch_ReturnsNothing()
     {
-        var actual = ArchitectureRecommender.Recommend(null, null,
-            RenoDXModMatch.None);
+        var actual = ArchitectureRecommender.Recommend(null, null, null, RenoDXModMatch.None);
 
-        Assert.Equal(Architecture.X64, actual);
+        Assert.Null(actual);
     }
 
     private static RenoDXModMatch CreateGameModMatch(RenoDXGameMod gameMod) =>
