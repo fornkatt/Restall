@@ -36,7 +36,6 @@ jobs:
         run: docker buildx build --target build --output type=cacheonly --progress=plain .
       - name: Test
         run: docker buildx build --target test --output type=cacheonly --progress=plain .
-
   test-windows:
     name: Build and test (Windows)
     runs-on: windows-latest
