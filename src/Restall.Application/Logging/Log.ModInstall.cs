@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 using Microsoft.Extensions.Logging;
+using Restall.Domain.Common.Enums;
 
 namespace Restall.Application.Logging;
 
@@ -32,13 +33,13 @@ public static partial class Log
         string? errorMessage, Exception? ex);
 
     [LoggerMessage(EventId = 29, Level = LogLevel.Information,
-        Message = "Starting installation of \"{ModType}\" as \"{ModName}\" \"{Arch}\" to \"{GameName}\"" +
+        Message = "Starting installation of \"{ModType}\" as \"{ModName}\" {Arch} to \"{GameName}\"" +
                   " — \"{GameExecutableDirectory}\"")]
-    public static partial void ModInstallationStart(this ILogger logger, string modType, string modName, string arch,
-        string gameName, string gameExecutableDirectory);
+    public static partial void ModInstallationStart(this ILogger logger, string modType, string modName,
+        Architecture arch, string gameName, string gameExecutableDirectory);
 
     [LoggerMessage(EventId = 30, Level = LogLevel.Information,
-        Message = "Finished installation of \"{ModType}\" as \"{ModName}\" \"{Arch}\" to \"{GameName}\"")]
-    public static partial void ModInstallationComplete(this ILogger logger, string modType, string modName, string arch,
-        string gameName);
+        Message = "Finished installation of \"{ModType}\" as \"{ModName}\" {Arch} to \"{GameName}\"")]
+    public static partial void ModInstallationComplete(this ILogger logger, string modType, string modName,
+        Architecture arch, string gameName);
 }

@@ -10,10 +10,10 @@ public sealed record RenoDXAvailability(
     RenoDXDownloadOptions? DownloadOptions,
     RenoDXModLink? ManualSource,
     ImmutableArray<RenoDXAvailability.Notice> Notices,
-    RenoDXGenericAddonInfo? GenericAddonInfo)
+    RenoDXGenericAddonInfo? GenericAddonInfo,
+    bool CanPickArchitecture)
 {
-    public static readonly RenoDXAvailability NotSupported = new(false, null, null, [],
-        null);
+    public static readonly RenoDXAvailability NotSupported = new(false, null, null, [], null, false);
 
     public enum Notice
     {

@@ -33,7 +33,8 @@ public static class InfrastructureServiceCollectionExtensions
             .AddPlatformScanners()
             .AddSingleton<IEngineDetectionService, EngineDetectionService>()
             .AddSingleton<IGameDetectionService, GameDetectionService>()
-            .AddSingleton<IModDetectionService, ModDetectionService>();
+            .AddSingleton<IModDetectionService, ModDetectionService>()
+            .AddSingleton<IGameExecutableReader, GameExecutableReader>();
 
         services
             .AddSingleton<IGameIconService, GameIconService>()

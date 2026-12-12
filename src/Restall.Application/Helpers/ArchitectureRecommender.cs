@@ -13,11 +13,12 @@ public static partial class ArchitectureRecommender
     [GeneratedRegex(@"\b32[\s-]?bit\b", RegexOptions.IgnoreCase)]
     private static partial Regex ThirtyTwoBitRegex();
 
-    public static Architecture Recommend(ReShade? installedReShade, RenoDX? installedRenoDX, RenoDXModMatch match) =>
+    public static Architecture? Recommend(ReShade? installedReShade, RenoDX? installedRenoDX,
+        Architecture? detectedArchitecture, RenoDXModMatch match) =>
         installedReShade?.Arch
         ?? installedRenoDX?.Arch
-        ?? RecommendFromRenoDXMatch(match)
-        ?? Architecture.X64;
+        ?? detectedArchitecture
+        ?? RecommendFromRenoDXMatch(match);
 
     private static Architecture? RecommendFromRenoDXMatch(RenoDXModMatch match) =>
         match.UnityGenericMod is { } unityGenericMod

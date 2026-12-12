@@ -48,7 +48,9 @@ public static partial class RenoDXEntryBuilder
             Upgrades: SplitUpgradeTokens(match.UnrealGenericMod?.Upgrades ?? match.UnityGenericMod?.Upgrades),
             Links: CreateLinks(match.GameMod),
             Notices: [.. availability.Notices.Select(RenoDXTexts.GetNoticeText)],
-            GenericAddonInfo: availability.GenericAddonInfo);
+            GenericAddonInfo: availability.GenericAddonInfo,
+            CanPickArchitecture: availability.CanPickArchitecture,
+            ArchitecturePickHintText: RenoDXTexts.ArchitecturePickHintText);
     }
 
     private static ImmutableArray<string> SplitUpgradeTokens(string? upgrades)

@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Johan Lager & Kristofer Sell & Filip Klaic
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+using Restall.Domain.Common.Enums;
+
 namespace Restall.Domain.Entities;
 
 public sealed class Game
@@ -20,6 +22,7 @@ public sealed class Game
     public string? GameCoverPathString { get; set; }
     public RenoDX? RenoDX { get; set; }
     public ReShade? ReShade { get; set; }
+    public Architecture? DetectedArchitecture { get; set; }
 
     public bool HasRenoDX => RenoDX is not null;
     public bool HasReShade => ReShade is not null;

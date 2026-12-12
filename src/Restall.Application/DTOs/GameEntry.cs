@@ -10,5 +10,6 @@ namespace Restall.Application.DTOs;
 public sealed record GameEntry(
     Game Game,
     Architecture RecommendedArchitecture,
+    string RecommendedArchitectureHintText,
     RenoDXEntry RenoDXEntry,
     UpdateAvailability? ReShadeUpdate);

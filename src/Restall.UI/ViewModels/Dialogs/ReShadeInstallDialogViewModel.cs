@@ -3,6 +3,7 @@
 
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Restall.Domain.Common.Enums;
 using Restall.Domain.Entities;
 using Restall.UI.DTOs;
 using System;
@@ -14,19 +15,25 @@ namespace Restall.UI.ViewModels.Dialogs;
 public sealed partial class ReShadeInstallDialogViewModel : ObservableObject
 {
     public ReShadeInstallDialogViewModel(
-        IReadOnlyList<string> availableVersions
+        IReadOnlyList<string> availableVersions,
+        Architecture recommendedArchitecture,
+        string recommendedArchitectureHintText
     )
     {
         AvailableVersions = availableVersions;
+        RecommendedArchitectureHintText = recommendedArchitectureHintText;
         SelectedVersion = availableVersions.FirstOrDefault();
         SelectedFilenameOption = FileNameOptions.FirstOrDefault();
         SelectedExtensionOption = ExtensionOptions.FirstOrDefault();
+        Is32BitSelected = recommendedArchitecture == Architecture.X32;
         IsVersionExpanded = true;
     }
 
     public event EventHandler? CloseRequested;
 
     public IReadOnlyList<string> AvailableVersions { get; }
+
+    public string RecommendedArchitectureHintText { get; }
 
     public IReadOnlyList<ReShadeFileNameOption> FileNameOptions { get; } =
         ReShade.FullFileName
@@ -107,6 +114,16 @@ public sealed partial class ReShadeInstallDialogViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(SelectedExtension))]
     public partial ReShadeExtensionOption? SelectedExtensionOption { get; set; }
 
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Is64BitSelected))]
+    public partial bool Is32BitSelected { get; set; }
+
+    public bool Is64BitSelected
+    {
+        get => !Is32BitSelected;
+        set => Is32BitSelected = !value;
+    }
+
     public string? SelectedFilename => SelectedFilenameOption?.Display;
 
     public string? SelectedExtension => SelectedExtensionOption?.Display;
@@ -122,7 +139,8 @@ public sealed partial class ReShadeInstallDialogViewModel : ObservableObject
             ? new ReShadeInstallSelectionDto(
                 SelectedVersion!,
                 SelectedFilenameOption!.Value,
-                SelectedExtensionOption!.Value
+                SelectedExtensionOption!.Value,
+                Is32BitSelected ? Architecture.X32 : Architecture.X64
             )
             : null;
 

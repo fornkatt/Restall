@@ -4,6 +4,7 @@
 using Avalonia.Controls.ApplicationLifetimes;
 using Restall.Application.DTOs.RenoDXDTOs;
 using Restall.Application.Interfaces.Driven;
+using Restall.Domain.Common.Enums;
 using Restall.Domain.Entities;
 using Restall.UI.DTOs;
 using Restall.UI.Interfaces;
@@ -25,7 +26,8 @@ public sealed class ModSelectionDialogService : IModSelectionDialogService
         _versionCatalog = versionCatalog;
     }
 
-    public async Task<ReShadeInstallSelectionDto?> ShowReShadeInstallDialogAsync()
+    public async Task<ReShadeInstallSelectionDto?> ShowReShadeInstallDialogAsync(Architecture recommendedArchitecture,
+        string recommendedArchitectureHintText)
     {
         var mainWindow = (Avalonia.Application.Current?.ApplicationLifetime
             as IClassicDesktopStyleApplicationLifetime)?.MainWindow;
@@ -39,7 +41,7 @@ public sealed class ModSelectionDialogService : IModSelectionDialogService
             return null;
         }
 
-        var vm = new ReShadeInstallDialogViewModel(versions);
+        var vm = new ReShadeInstallDialogViewModel(versions, recommendedArchitecture, recommendedArchitectureHintText);
         var dialog = new ReShadeInstallDialog { DataContext = vm };
 
         await dialog.ShowDialog(mainWindow);
@@ -47,7 +49,11 @@ public sealed class ModSelectionDialogService : IModSelectionDialogService
         return vm.WasConfirmed ? vm.BuildResult() : null;
     }
 
-    public async Task<RenoDXTagInfo?> ShowRenoDXInstallDialogAsync(IReadOnlyList<RenoDXTagInfo> nightlies)
+    public async Task<RenoDXInstallSelection?> ShowRenoDXInstallDialogAsync(
+        IReadOnlyList<RenoDXTagInfo> nightlies,
+        bool canPickArchitecture, Architecture recommendedArchitecture,
+        string architecturePickHintText,
+        string recommendedArchitectureHintText)
     {
         var mainWindow = (Avalonia.Application.Current?.ApplicationLifetime
             as IClassicDesktopStyleApplicationLifetime)?.MainWindow;
@@ -55,10 +61,11 @@ public sealed class ModSelectionDialogService : IModSelectionDialogService
         if (mainWindow is null)
             return null;
 
-        if (nightlies.Count == 0)
+        if (nightlies.Count == 0 && !canPickArchitecture)
             return null;
 
-        var vm = new RenoDXInstallDialogViewModel(nightlies);
+        var vm = new RenoDXInstallDialogViewModel(nightlies, canPickArchitecture, recommendedArchitecture,
+            architecturePickHintText, recommendedArchitectureHintText);
         var dialog = new RenoDXInstallDialog { DataContext = vm };
 
         await dialog.ShowDialog(mainWindow);
