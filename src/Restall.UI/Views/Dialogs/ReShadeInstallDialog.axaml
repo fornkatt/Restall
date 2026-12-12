@@ -167,7 +167,7 @@
             <StackPanel Grid.Row="3"
                         Grid.Column="0"
                         Grid.ColumnSpan="2"
-                        Margin="16, 8, 16, 0">
+                        Margin="16, 8, 16, 12">
                 <Grid ColumnDefinitions="*, Auto, Auto">
                     <TextBlock Grid.Column="0"
                                Text="Bitness"
@@ -189,7 +189,7 @@
                            FontSize="11"
                            Opacity="0.7"
                            TextWrapping="Wrap"
-                           Margin="0, 8, 0, 0"
+                           Margin="0, 4, 0, 0"
                            Foreground="{DynamicResource GameCardText}" />
             </StackPanel>
             <Button Classes="mod-card-btn"

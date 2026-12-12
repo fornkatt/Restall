@@ -11,7 +11,7 @@ public static class RenoDXTexts
 {
     public const string ArchitecturePickHintText =
         "No ReShade was found in the game folder, so pick the bitness here. " +
-        "RenoDX only loads when it matches the game. Use Reinstall to change it later.";
+        "RenoDX only loads when it matches the game and ReShade. You can use Reinstall to change it later.";
 
     public static string GetListedAsText(string modName) => $"Listed as {modName}";
 
