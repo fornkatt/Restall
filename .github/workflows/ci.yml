@@ -7,6 +7,10 @@ on:
       - main
   workflow_dispatch:
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 permissions:
   contents: read
 
@@ -14,26 +18,29 @@ jobs:
   formatting:
     name: Formatting
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Checkout
         uses: actions/checkout@v7
       - name: Verify formatting
-        run: docker buildx build --target format --progress=plain .
+        run: docker buildx build --target format --output type=cacheonly --progress=plain .
 
   build-and-test:
     name: Build and test
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Checkout
         uses: actions/checkout@v7
       - name: Build
-        run: docker buildx build --target build --progress=plain .
+        run: docker buildx build --target build --output type=cacheonly --progress=plain .
       - name: Test
-        run: docker buildx build --target test --progress=plain .
+        run: docker buildx build --target test --output type=cacheonly --progress=plain .
 
   test-windows:
     name: Build and test (Windows)
     runs-on: windows-latest
+    timeout-minutes: 10
     steps:
       - name: Checkout
         uses: actions/checkout@v7
