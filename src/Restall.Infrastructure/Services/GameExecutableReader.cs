@@ -42,7 +42,12 @@ internal sealed partial class GameExecutableReader : IGameExecutableReader
                 var gameExecutable = ReadGameExecutable(filePath);
 
                 if (gameExecutable is not null)
+                {
+                    LogGameExecutableRead(gameExecutable.Filename, gameExecutable.Architecture,
+                        gameExecutable.ImportsGraphicsLibrary);
+
                     gameExecutables.Add(gameExecutable);
+                }
             }
         }
         catch (UnauthorizedAccessException ex)
