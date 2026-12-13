@@ -23,6 +23,7 @@ public sealed class Game
     public RenoDX? RenoDX { get; set; }
     public ReShade? ReShade { get; set; }
     public Architecture? DetectedArchitecture { get; set; }
+    public GraphicsApiFamily? DetectedGraphicsApiFamily { get; set; }
 
     public bool HasRenoDX => RenoDX is not null;
     public bool HasReShade => ReShade is not null;

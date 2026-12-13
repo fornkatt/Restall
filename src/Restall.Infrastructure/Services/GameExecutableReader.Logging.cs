@@ -13,8 +13,12 @@ internal sealed partial class GameExecutableReader
         Message = "Failed to read the game executables in \"{ExecutableDirectory}\"")]
     private partial void LogGameExecutablesReadFailure(string executableDirectory, Exception ex);
 
-    [LoggerMessage(EventId = 2251, Level = LogLevel.Debug,
-        Message = "Read the exe file \"{Filename}\" as architecture {Architecture}. Imports graphics library: " +
-                  "{ImportsGraphicsLibrary}")]
-    private partial void LogGameExecutableRead(string filename, Architecture architecture, bool importsGraphicsLibrary);
+    /// <summary>
+    /// Must be guarded at the call site with ILogger.IsEnabled(LogLevel.Debug)
+    /// </summary>
+    [LoggerMessage(EventId = 2251, Level = LogLevel.Debug, SkipEnabledCheck = true,
+        Message = "Read the exe file \"{Filename}\" as architecture {Architecture}. Imported graphics libraries: " +
+                  "\"{ImportedGraphicsLibraries}\"")]
+    private partial void LogGameExecutableRead(string filename, Architecture architecture,
+        string importedGraphicsLibraries);
 }

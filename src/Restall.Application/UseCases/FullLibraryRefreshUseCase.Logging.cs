@@ -32,4 +32,8 @@ public sealed partial class FullLibraryRefreshUseCase
     [LoggerMessage(EventId = 1255, Level = LogLevel.Debug,
         Message = "Detected \"{GameName}\" as architecture {Arch}")]
     private partial void LogGameArchitectureDetected(string gameName, Architecture arch);
+
+    [LoggerMessage(EventId = 1256, Level = LogLevel.Debug,
+        Message = "Detected \"{GameName}\" as graphics API family {ApiFamily}")]
+    private partial void LogGameGraphicsApiFamilyDetected(string gameName, GraphicsApiFamily apiFamily);
 }

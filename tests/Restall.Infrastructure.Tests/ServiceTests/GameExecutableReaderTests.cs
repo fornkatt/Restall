@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 using Microsoft.Extensions.Logging.Abstractions;
+using Restall.Domain.Common;
 using Restall.Domain.Common.Enums;
 using Restall.Infrastructure.Services;
 using System.Buffers.Binary;
@@ -31,42 +32,77 @@ public sealed class GameExecutableReaderTests : IDisposable
         Assert.True(gameExecutable.ImportsGraphicsLibrary);
     }
 
-    private static byte[] CreateNative32BitExecutableImporting(string libraryName)
+    [Fact]
+    public void ReadGameExecutables_ExeImportsD3D9AndDelayLoadsD3D11_ReturnsBothGraphicsLibraries()
     {
-        const int PeHeaderOffset = 0x40;
-        const int OptionalHeaderOffset = PeHeaderOffset + 24;
-        const int SectionHeaderOffset = OptionalHeaderOffset + 0xE0;
-        const int SectionAddress = 0x2000;
-        const int SectionFileOffset = 0x200;
-        const int LibraryNameOffsetInSection = 0x28;
+        File.WriteAllBytes(Path.Combine(_root, "Game.exe"),
+            CreateNative32BitExecutableImporting("d3d9.dll", delayLoadedLibraryName: "D3D11.dll"));
+        var sut = new GameExecutableReader(NullLogger<GameExecutableReader>.Instance);
+
+        var actual = sut.ReadGameExecutables(_root);
+
+        var gameExecutable = Assert.Single(actual.Value);
+        GraphicsLibrary[] expected =
+        [
+            new("d3d9.dll", GraphicsApiFamily.D3D9),
+            new("d3d11.dll", GraphicsApiFamily.Dxgi)
+        ];
+        Assert.Equal(expected, gameExecutable.ImportedGraphicsLibraries);
+    }
+
+    private static byte[] CreateNative32BitExecutableImporting(string libraryName,
+        string? delayLoadedLibraryName = null)
+    {
+        const int peHeaderOffset = 0x40;
+        const int optionalHeaderOffset = peHeaderOffset + 24;
+        const int sectionHeaderOffset = optionalHeaderOffset + 0xE0;
+        const int sectionAddress = 0x2000;
+        const int sectionFileOffset = 0x200;
+        const int libraryNameOffsetInSection = 0x28;
+        const int delayLoadTableOffsetInSection = 0x40;
+        const int delayLoadedLibraryNameOffsetInSection = 0x80;
+
         var file = new byte[0x400];
         var bytes = file.AsSpan();
 
         "MZ"u8.CopyTo(bytes);
 
-        BinaryPrimitives.WriteInt32LittleEndian(bytes[0x3C..], PeHeaderOffset);
+        BinaryPrimitives.WriteInt32LittleEndian(bytes[0x3C..], peHeaderOffset);
 
-        "PE\0\0"u8.CopyTo(bytes[PeHeaderOffset..]);
+        "PE\0\0"u8.CopyTo(bytes[peHeaderOffset..]);
 
-        BinaryPrimitives.WriteUInt16LittleEndian(bytes[(PeHeaderOffset + 4)..], 0x014C);
-        BinaryPrimitives.WriteUInt16LittleEndian(bytes[(PeHeaderOffset + 6)..], 1);
-        BinaryPrimitives.WriteUInt16LittleEndian(bytes[(PeHeaderOffset + 20)..], 0xE0);
-        BinaryPrimitives.WriteUInt16LittleEndian(bytes[(PeHeaderOffset + 22)..], 0x0102);
-        BinaryPrimitives.WriteUInt16LittleEndian(bytes[OptionalHeaderOffset..], 0x010B);
-        BinaryPrimitives.WriteUInt32LittleEndian(bytes[(OptionalHeaderOffset + 92)..], 16);
-        BinaryPrimitives.WriteUInt32LittleEndian(bytes[(OptionalHeaderOffset + 104)..], SectionAddress);
-        BinaryPrimitives.WriteUInt32LittleEndian(bytes[(OptionalHeaderOffset + 108)..], 40);
+        BinaryPrimitives.WriteUInt16LittleEndian(bytes[(peHeaderOffset + 4)..], 0x014C);
+        BinaryPrimitives.WriteUInt16LittleEndian(bytes[(peHeaderOffset + 6)..], 1);
+        BinaryPrimitives.WriteUInt16LittleEndian(bytes[(peHeaderOffset + 20)..], 0xE0);
+        BinaryPrimitives.WriteUInt16LittleEndian(bytes[(peHeaderOffset + 22)..], 0x0102);
+        BinaryPrimitives.WriteUInt16LittleEndian(bytes[optionalHeaderOffset..], 0x010B);
+        BinaryPrimitives.WriteUInt32LittleEndian(bytes[(optionalHeaderOffset + 92)..], 16);
+        BinaryPrimitives.WriteUInt32LittleEndian(bytes[(optionalHeaderOffset + 104)..], sectionAddress);
+        BinaryPrimitives.WriteUInt32LittleEndian(bytes[(optionalHeaderOffset + 108)..], 40);
 
-        ".idata"u8.CopyTo(bytes[SectionHeaderOffset..]);
+        ".idata"u8.CopyTo(bytes[sectionHeaderOffset..]);
 
-        BinaryPrimitives.WriteUInt32LittleEndian(bytes[(SectionHeaderOffset + 8)..], 0x200);
-        BinaryPrimitives.WriteUInt32LittleEndian(bytes[(SectionHeaderOffset + 12)..], SectionAddress);
-        BinaryPrimitives.WriteUInt32LittleEndian(bytes[(SectionHeaderOffset + 16)..], 0x200);
-        BinaryPrimitives.WriteUInt32LittleEndian(bytes[(SectionHeaderOffset + 20)..], SectionFileOffset);
-        BinaryPrimitives.WriteUInt32LittleEndian(bytes[(SectionFileOffset + 12)..],
-            SectionAddress + LibraryNameOffsetInSection);
+        BinaryPrimitives.WriteUInt32LittleEndian(bytes[(sectionHeaderOffset + 8)..], 0x200);
+        BinaryPrimitives.WriteUInt32LittleEndian(bytes[(sectionHeaderOffset + 12)..], sectionAddress);
+        BinaryPrimitives.WriteUInt32LittleEndian(bytes[(sectionHeaderOffset + 16)..], 0x200);
+        BinaryPrimitives.WriteUInt32LittleEndian(bytes[(sectionHeaderOffset + 20)..], sectionFileOffset);
+        BinaryPrimitives.WriteUInt32LittleEndian(bytes[(sectionFileOffset + 12)..],
+            sectionAddress + libraryNameOffsetInSection);
 
-        Encoding.ASCII.GetBytes(libraryName).CopyTo(bytes[(SectionFileOffset + LibraryNameOffsetInSection)..]);
+        Encoding.ASCII.GetBytes(libraryName).CopyTo(bytes[(sectionFileOffset + libraryNameOffsetInSection)..]);
+
+        if (delayLoadedLibraryName is null)
+            return file;
+
+        BinaryPrimitives.WriteUInt32LittleEndian(bytes[(optionalHeaderOffset + 200)..],
+            sectionAddress + delayLoadTableOffsetInSection);
+        BinaryPrimitives.WriteUInt32LittleEndian(bytes[(optionalHeaderOffset + 204)..], 64);
+        BinaryPrimitives.WriteUInt32LittleEndian(bytes[(sectionFileOffset + delayLoadTableOffsetInSection)..], 1);
+        BinaryPrimitives.WriteUInt32LittleEndian(bytes[(sectionFileOffset + delayLoadTableOffsetInSection + 4)..],
+            sectionAddress + delayLoadedLibraryNameOffsetInSection);
+
+        Encoding.ASCII.GetBytes(delayLoadedLibraryName)
+            .CopyTo(bytes[(sectionFileOffset + delayLoadedLibraryNameOffsetInSection)..]);
 
         return file;
     }

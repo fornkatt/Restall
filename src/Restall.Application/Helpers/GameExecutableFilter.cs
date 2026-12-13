@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Johan Lager & Kristofer Sell & Filip Klaic
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+using Restall.Application.DTOs;
+
 namespace Restall.Application.Helpers;
 
 //TODO: CREATE MANIFEST FOR NONGAMEEXECUTABLE, NONGAME AND GETPREFERREDEXESUBFOLDERS
@@ -26,6 +28,9 @@ public static class GameExecutableFilter
         "redist",
         "DedicatedServer"
     ];
+
+    internal static bool NonGameExecutable(GameExecutable executable) =>
+        NonGameExecutable(Path.GetFileNameWithoutExtension(executable.Filename));
 
     public static bool NonGameExecutable(string exeNameWithoutExtension)
     {

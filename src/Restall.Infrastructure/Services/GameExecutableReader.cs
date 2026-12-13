@@ -6,6 +6,7 @@ using Restall.Application.Common;
 using Restall.Application.Common.Enums;
 using Restall.Application.DTOs;
 using Restall.Application.Interfaces.Driven;
+using Restall.Domain.Common;
 using Restall.Domain.Common.Enums;
 using System.Buffers.Binary;
 using System.Collections.Immutable;
@@ -20,6 +21,9 @@ internal sealed partial class GameExecutableReader : IGameExecutableReader
     private const int ImportEntrySize = 20;
     private const int ImportEntryNameAddressOffset = 12;
     private const int LibraryNameBufferSize = 16;
+    private const int DelayLoadEntrySize = 32;
+    private const int DelayLoadEntryNameAddressOffset = 4;
+    private const int DelayLoadEntryUsesRelativeAddresses = 1;
 
     private static readonly EnumerationOptions s_anyCasing = new() { MatchCasing = MatchCasing.CaseInsensitive };
 
@@ -41,13 +45,18 @@ internal sealed partial class GameExecutableReader : IGameExecutableReader
             {
                 var gameExecutable = ReadGameExecutable(filePath);
 
-                if (gameExecutable is not null)
-                {
-                    LogGameExecutableRead(gameExecutable.Filename, gameExecutable.Architecture,
-                        gameExecutable.ImportsGraphicsLibrary);
+                if (gameExecutable is null)
+                    continue;
 
-                    gameExecutables.Add(gameExecutable);
+                if (_logger.IsEnabled(LogLevel.Debug))
+                {
+                    var libraryNames = gameExecutable.ImportedGraphicsLibraries.Select(l => l.Filename);
+
+                    LogGameExecutableRead(gameExecutable.Filename, gameExecutable.Architecture,
+                        string.Join(", ", libraryNames));
                 }
+
+                gameExecutables.Add(gameExecutable);
             }
         }
         catch (UnauthorizedAccessException ex)
@@ -88,46 +97,103 @@ internal sealed partial class GameExecutableReader : IGameExecutableReader
         return headers.CoffHeader.Machine switch
         {
             Machine.I386 => new GameExecutable(Path.GetFileName(filePath), Architecture.X32,
-                ImportsGraphicsLibrary(stream, headers)),
+                ReadImportedGraphicsLibraries(stream, headers)),
             Machine.Amd64 => new GameExecutable(Path.GetFileName(filePath), Architecture.X64,
-                ImportsGraphicsLibrary(stream, headers)),
+                ReadImportedGraphicsLibraries(stream, headers)),
             _ => null
         };
     }
 
-    private static bool ImportsGraphicsLibrary(FileStream stream, PEHeaders headers)
+    private static ImmutableArray<GraphicsLibrary> ReadImportedGraphicsLibraries(FileStream stream,
+        PEHeaders headers)
+    {
+        var graphicsLibraries = ImmutableArray.CreateBuilder<GraphicsLibrary>();
+
+        AddImportTableLibraries(graphicsLibraries, stream, headers);
+        AddDelayLoadTableLibraries(graphicsLibraries, stream, headers);
+
+        return graphicsLibraries.DrainToImmutable();
+    }
+
+    private static void AddImportTableLibraries(ImmutableArray<GraphicsLibrary>.Builder graphicsLibraries,
+        FileStream stream, PEHeaders headers)
     {
         var importTable = headers.PEHeader!.ImportTableDirectory;
 
         if (importTable.Size == 0 || !headers.TryGetDirectoryOffset(importTable, out var importTableOffset))
-            return false;
+            return;
 
         Span<byte> importEntry = stackalloc byte[ImportEntrySize];
-        Span<byte> libraryName = stackalloc byte[LibraryNameBufferSize];
 
         for (var index = 0; index < MaxImportedLibraries; index++)
         {
             stream.Position = importTableOffset + (long)index * ImportEntrySize;
 
             if (stream.ReadAtLeast(importEntry, ImportEntrySize, throwOnEndOfStream: false) < ImportEntrySize)
-                return false;
+                return;
             if (importEntry.IndexOfAnyExcept((byte)0) < 0)
-                return false;
+                return;
 
             var nameAddress = BinaryPrimitives.ReadInt32LittleEndian(importEntry[ImportEntryNameAddressOffset..]);
 
-            if (!TryGetFileOffset(headers, nameAddress, out var nameOffset))
+            AddGraphicsLibraryNamedAt(graphicsLibraries, stream, headers, nameAddress);
+        }
+    }
+
+    private static void AddDelayLoadTableLibraries(ImmutableArray<GraphicsLibrary>.Builder graphicsLibraries,
+        FileStream stream, PEHeaders headers)
+    {
+        var delayLoadTable = headers.PEHeader!.DelayImportTableDirectory;
+
+        if (delayLoadTable.Size == 0 || !headers.TryGetDirectoryOffset(delayLoadTable, out var delayLoadTableOffset))
+            return;
+
+        Span<byte> delayLoadEntry = stackalloc byte[DelayLoadEntrySize];
+
+        for (var index = 0; index < MaxImportedLibraries; index++)
+        {
+            stream.Position = delayLoadTableOffset + (long)index * DelayLoadEntrySize;
+
+            if (stream.ReadAtLeast(delayLoadEntry, DelayLoadEntrySize, throwOnEndOfStream: false) < DelayLoadEntrySize)
+                return;
+            if (delayLoadEntry.IndexOfAnyExcept((byte)0) < 0)
+                return;
+
+            var attributes = BinaryPrimitives.ReadInt32LittleEndian(delayLoadEntry);
+
+            if ((attributes & DelayLoadEntryUsesRelativeAddresses) == 0)
                 continue;
 
-            stream.Position = nameOffset;
+            var nameAddress =
+                BinaryPrimitives.ReadInt32LittleEndian(delayLoadEntry[DelayLoadEntryNameAddressOffset..]);
 
-            var bytesRead = stream.ReadAtLeast(libraryName, LibraryNameBufferSize, throwOnEndOfStream: false);
-
-            if (IsGraphicsLibraryName(libraryName[..bytesRead]))
-                return true;
+            AddGraphicsLibraryNamedAt(graphicsLibraries, stream, headers, nameAddress);
         }
+    }
 
-        return false;
+    private static void AddGraphicsLibraryNamedAt(ImmutableArray<GraphicsLibrary>.Builder graphicsLibraries,
+        FileStream stream, PEHeaders headers, int nameAddress)
+    {
+        if (!TryGetFileOffset(headers, nameAddress, out var nameOffset))
+            return;
+
+        Span<byte> nameBuffer = stackalloc byte[LibraryNameBufferSize];
+
+        stream.Position = nameOffset;
+
+        var bytesRead = stream.ReadAtLeast(nameBuffer, LibraryNameBufferSize, throwOnEndOfStream: false);
+        var name = nameBuffer[..bytesRead];
+        var terminator = name.IndexOf((byte)0);
+
+        if (terminator >= 0)
+            name = name[..terminator];
+
+        foreach (var graphicsLibrary in GraphicsLibrary.All)
+        {
+            if (Ascii.EqualsIgnoreCase(name, graphicsLibrary.Filename)
+                && !graphicsLibraries.Contains(graphicsLibrary))
+                graphicsLibraries.Add(graphicsLibrary);
+        }
     }
 
     private static bool TryGetFileOffset(PEHeaders headers, int address, out long fileOffset)
@@ -144,22 +210,5 @@ internal sealed partial class GameExecutableReader : IGameExecutableReader
         fileOffset = (long)address - section.VirtualAddress + section.PointerToRawData;
 
         return true;
-    }
-
-    private static bool IsGraphicsLibraryName(ReadOnlySpan<byte> nameBuffer)
-    {
-        var terminator = nameBuffer.IndexOf((byte)0);
-
-        var name = terminator < 0 ? nameBuffer : nameBuffer[..terminator];
-
-        return Ascii.EqualsIgnoreCase(name, "d3d8.dll"u8)
-               || Ascii.EqualsIgnoreCase(name, "d3d9.dll"u8)
-               || Ascii.EqualsIgnoreCase(name, "d3d10.dll"u8)
-               || Ascii.EqualsIgnoreCase(name, "d3d10_1.dll"u8)
-               || Ascii.EqualsIgnoreCase(name, "d3d11.dll"u8)
-               || Ascii.EqualsIgnoreCase(name, "d3d12.dll"u8)
-               || Ascii.EqualsIgnoreCase(name, "dxgi.dll"u8)
-               || Ascii.EqualsIgnoreCase(name, "opengl32.dll"u8)
-               || Ascii.EqualsIgnoreCase(name, "vulkan-1.dll"u8);
     }
 }

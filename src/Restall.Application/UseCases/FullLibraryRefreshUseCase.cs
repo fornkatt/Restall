@@ -213,6 +213,13 @@ public sealed partial class FullLibraryRefreshUseCase : IFullLibraryRefreshUseCa
             if (game.DetectedArchitecture != null)
                 LogGameArchitectureDetected(game.Name!, game.DetectedArchitecture.Value);
 
+            game.DetectedGraphicsApiFamily = gameExecutables.IsSuccess
+                ? GameGraphicsApiFamilyResolver.Resolve(gameExecutables.Value)
+                : null;
+
+            if (game.DetectedGraphicsApiFamily != null)
+                LogGameGraphicsApiFamilyDetected(game.Name!, game.DetectedGraphicsApiFamily.Value);
+
             gameEntries.Add(_gameEntryAssembler.Assemble(game));
         }
 
