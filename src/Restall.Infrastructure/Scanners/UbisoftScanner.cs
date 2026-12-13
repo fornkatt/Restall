@@ -2,18 +2,20 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 using Microsoft.Extensions.Logging;
-using Restall.Application.DTOs;
+using Restall.Application.Common;
+using Restall.Application.Common.Enums;
+using Restall.Application.DTOs.GameScanDTOs;
 using Restall.Application.Interfaces.Driven;
 using Restall.Domain.Entities;
 using Restall.Infrastructure.Helpers;
+using System.Collections.Immutable;
 using System.Runtime.Versioning;
 
 namespace Restall.Infrastructure.Scanners;
 
 // TODO: surface Result/Result<T> in applicable methods. Use ErrorType, log at call-site if appropriate
 
-// TODO(logging-refactor): just swap the logging implementations
-internal sealed partial class UbisoftScanner : IPlatformScannerService
+internal sealed partial class UbisoftScanner : IGameScanner
 {
     private readonly ILogger<UbisoftScanner> _logger;
 
@@ -24,41 +26,32 @@ internal sealed partial class UbisoftScanner : IPlatformScannerService
         _logger = logger;
     }
 
+    public GameSource Source => GameSource.UbisoftConnect;
+    public SourceAvailability CheckAvailability() => SourceAvailability.Found();
 
-    public Task<GameScanResultDto> ScanAsync() => Task.Run(ScanUbisoft);
-    public Game.Platform Platform => Game.Platform.Ubisoft;
+    public Task<Result<ImmutableArray<ScannedGame>>> ScanAsync(CancellationToken cancellationToken = default) =>
+        Task.Run(ScanUbisoft, cancellationToken);
 
-    private GameScanResultDto ScanUbisoft()
+    private const Game.Platform Platform = Game.Platform.Ubisoft;
+
+    private Result<ImmutableArray<ScannedGame>> ScanUbisoft()
     {
-        var games = new List<Game>();
-        var errors = new List<string>();
-
+        List<ScannedGame> games = [];
         if (OperatingSystem.IsWindows())
-        {
-            var (library, error) = ScanUbisoftLibrary();
+            games.AddRange(ScanUbisoftLibrary());
+        return Result<ImmutableArray<ScannedGame>>.Success([.. games]);
 
-            games.AddRange(library);
-            if (error is not null) errors.Add(error);
-        }
-
-        return new GameScanResultDto(
-            Platform: Game.Platform.Ubisoft,
-            Games: games,
-            IsSuccess: games.Count > 0,
-            Message: errors.Count > 0 ? string.Join(", ", errors) : null);
     }
 
     [SupportedOSPlatform("windows")]
-    private (List<Game> games, string? error) ScanUbisoftLibrary()
+    private List<ScannedGame> ScanUbisoftLibrary()
     {
-        var games = new List<Game>();
+        List<ScannedGame> games = [];
 
         using var key = GameScanHelper.GetOpenRegistryKey(@"\Ubisoft\Launcher\Installs");
-        if (key is null) return (games, null);
-
+        if (key is null) return [];
 
         foreach (var subName in key.GetSubKeyNames())
-
         {
             try
             {
@@ -82,13 +75,12 @@ internal sealed partial class UbisoftScanner : IPlatformScannerService
                     continue;
                 }
 
-                games.Add(new Game
-                {
-                    Name = name,
-                    InstallFolder = installDir,
-                    PlatformName = Platform,
-                    PlatformId = subName
-                });
+                games.Add(new ScannedGame(
+                    name,
+                    installDir,
+                    Platform,
+                    subName));
+
             }
             catch (Exception ex)
             {
@@ -96,6 +88,7 @@ internal sealed partial class UbisoftScanner : IPlatformScannerService
             }
         }
 
-        return (games, null);
+        return games;
     }
+
 }

@@ -70,13 +70,13 @@ public static class InfrastructureServiceCollectionExtensions
             .AddSingleton<ICustomGameFolderStore>(sp =>
                 new JsonCustomGameFolderStore(sp.GetRequiredService<IPathService>().GetCustomGameFoldersFilePath()))
             .AddSingleton<ICustomGameFolderProvider>(sp => sp.GetRequiredService<ICustomGameFolderStore>())
-            .AddSingleton<IPlatformScannerService, SteamScanner>()
-            .AddSingleton<IPlatformScannerService, EpicScanner>()
-            .AddSingleton<IPlatformScannerService, GOGScanner>()
-            .AddSingleton<IPlatformScannerService, UbisoftScanner>()
-            .AddSingleton<IPlatformScannerService, EAScanner>()
-            .AddSingleton<IPlatformScannerService, XboxScanner>()
-            .AddSingleton<IPlatformScannerService, CustomFolderScanner>();
+            .AddSingleton<IGameScanner, SteamScanner>()
+            .AddSingleton<IGameScanner, EpicScanner>()
+            .AddSingleton<IGameScanner, GOGScanner>()
+            .AddSingleton<IGameScanner, UbisoftScanner>()
+            .AddSingleton<IGameScanner, EAScanner>()
+            .AddSingleton<IGameScanner, XboxScanner>()
+            .AddSingleton<IGameScanner, CustomFolderScanner>();
 
 
     private static IServiceCollection ConfigureLogging(this IServiceCollection services)

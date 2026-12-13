@@ -5,6 +5,7 @@ using Microsoft.Extensions.Logging;
 using Restall.Application.Common;
 using Restall.Application.Common.Enums;
 using Restall.Application.DTOs;
+using Restall.Application.DTOs.GameScanDTOs;
 using Restall.Application.DTOs.RenoDXDTOs;
 using Restall.Application.DTOs.Responses;
 using Restall.Application.Helpers;
@@ -20,7 +21,7 @@ namespace Restall.Application.UseCases;
 public sealed partial class FullLibraryRefreshUseCase : IFullLibraryRefreshUseCase
 {
     private readonly ILogger<FullLibraryRefreshUseCase> _logger;
-    private readonly IGameDetectionService _gameDetectionService;
+    private readonly IEngineDetectionService _engineDetectionService;
     private readonly IGameArtworkService _gameArtworkService;
     private readonly IModDetectionService _modDetectionService;
     private readonly IGameExecutableReader _gameExecutableReader;
@@ -30,13 +31,13 @@ public sealed partial class FullLibraryRefreshUseCase : IFullLibraryRefreshUseCa
     private readonly RenoDXModDatabaseBuilder _renoDXModDatabaseBuilder;
     private readonly RenoDXCatalog _renoDXCatalog;
     private readonly GameEntryAssembler _gameEntryAssembler;
+    private readonly GameScannerOrchestrator _gameScannerOrchestrator;
 
     private static readonly ParallelOptions s_artworkParallelOptions = new() { MaxDegreeOfParallelism = 4 };
 
-
     public FullLibraryRefreshUseCase(
         ILogger<FullLibraryRefreshUseCase> logger,
-        IGameDetectionService gameDetectionService,
+        IEngineDetectionService engineDetectionService,
         IGameArtworkService gameArtworkService,
         IModDetectionService modDetectionService,
         IGameExecutableReader gameExecutableReader,
@@ -45,11 +46,12 @@ public sealed partial class FullLibraryRefreshUseCase : IFullLibraryRefreshUseCa
         IRenoDXModSourceService renoDXModSourceService,
         RenoDXModDatabaseBuilder renoDXModDatabaseBuilder,
         RenoDXCatalog renoDXCatalog,
-        GameEntryAssembler gameEntryAssembler
+        GameEntryAssembler gameEntryAssembler,
+        GameScannerOrchestrator gameScannerOrchestrator
     )
     {
         _logger = logger;
-        _gameDetectionService = gameDetectionService;
+        _engineDetectionService = engineDetectionService;
         _gameArtworkService = gameArtworkService;
         _modDetectionService = modDetectionService;
         _gameExecutableReader = gameExecutableReader;
@@ -59,14 +61,15 @@ public sealed partial class FullLibraryRefreshUseCase : IFullLibraryRefreshUseCa
         _renoDXModDatabaseBuilder = renoDXModDatabaseBuilder;
         _renoDXCatalog = renoDXCatalog;
         _gameEntryAssembler = gameEntryAssembler;
+        _gameScannerOrchestrator = gameScannerOrchestrator;
     }
 
     public async Task<RefreshLibraryResponse> ExecuteAsync(
-        IProgress<GameScanProgressReportDto>? progress = null)
+        IProgress<GameScanProgressReport>? progress = null)
     {
         UIThreadGuard.AssertNotOnUIThread();
 
-        var gameTask = _gameDetectionService.FindGamesAsync(progress);
+        var scanTask = _gameScannerOrchestrator.ScanAsync(progress);
         var reShadeVersionsTask = _parseService.FetchReShadeVersionsAsync();
         var renoDXGameModsTask = _renoDXModSourceService.FetchGameModsAsync();
         var renoDXUnrealGenericModsTask = _renoDXModSourceService.FetchUnrealGenericModsAsync();
@@ -75,7 +78,7 @@ public sealed partial class FullLibraryRefreshUseCase : IFullLibraryRefreshUseCa
         var renoDXNightliesTask = _parseService.FetchRenoDXNightlyTagsAsync();
 
 
-        await Task.WhenAll(gameTask, reShadeVersionsTask, renoDXGameModsTask, renoDXUnrealGenericModsTask,
+        await Task.WhenAll(scanTask, reShadeVersionsTask, renoDXGameModsTask, renoDXUnrealGenericModsTask,
             renoDXUnityGenericModsTask, renoDXSnapshotTask, renoDXNightliesTask);
 
         string?[] warnings =
@@ -87,10 +90,12 @@ public sealed partial class FullLibraryRefreshUseCase : IFullLibraryRefreshUseCa
             ApplyFetchedRenoDXNightlies(renoDXNightliesTask.Result)
         ];
 
-        var gameScanResults = gameTask.Result;
-        var games = gameScanResults.Games.OrderBy(g => g.Name);
 
-        return await BuildResultAsync(games, gameScanResults.IsSuccess, gameScanResults.Message,
+        var report = scanTask.Result;
+        var games = scanTask.Result.Games.Select(_engineDetectionService.Inspect)
+            .OfType<Game>().ToList();
+
+        return await BuildResultAsync(games.OrderBy(g => g.Name), report.FailedSources.IsEmpty, null,
             [.. warnings.OfType<string>()]);
     }
 

@@ -2,14 +2,17 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 using Microsoft.Extensions.Logging;
-using Restall.Application.DTOs;
+using Restall.Application.Common;
+using Restall.Application.Common.Enums;
+using Restall.Application.DTOs.GameScanDTOs;
 using Restall.Application.Interfaces.Driven;
 using Restall.Domain.Entities;
 using Restall.Infrastructure.Helpers;
+using System.Collections.Immutable;
 
 namespace Restall.Infrastructure.Scanners;
 
-internal sealed partial class CustomFolderScanner : IPlatformScannerService
+internal sealed partial class CustomFolderScanner : IGameScanner
 {
     private readonly ICustomGameFolderProvider _folderProvider;
     private readonly ILogger<CustomFolderScanner> _logger;
@@ -18,12 +21,17 @@ internal sealed partial class CustomFolderScanner : IPlatformScannerService
         _folderProvider = folderProvider;
         _logger = logger;
     }
-    public Game.Platform Platform => Game.Platform.Custom;
-    public Task<GameScanResultDto> ScanAsync() => Task.Run(ScanCustomFolders);
 
-    private GameScanResultDto ScanCustomFolders()
+    public GameSource Source => GameSource.CustomFolders;
+    public SourceAvailability CheckAvailability() => SourceAvailability.Found();
+    public Task<Result<ImmutableArray<ScannedGame>>> ScanAsync(CancellationToken cancellationToken = default) =>
+        Task.Run(ScanCustomFolders, cancellationToken);
+
+    private const Game.Platform Platform = Game.Platform.Custom;
+
+    private Result<ImmutableArray<ScannedGame>> ScanCustomFolders()
     {
-        var games = new List<Game>();
+        List<ScannedGame> games = [];
 
         foreach (var root in _folderProvider.GetFolders())
         {
@@ -38,19 +46,14 @@ internal sealed partial class CustomFolderScanner : IPlatformScannerService
                 var name = Path.GetFileName(sub);
                 if (GameScanHelper.NonGame(name)) continue;
 
-                games.Add(new Game
-                {
-                    Name = name,
-                    InstallFolder = sub,
-                    PlatformName = Platform
-                });
+                games.Add(new ScannedGame(name,
+                    sub,
+                    Platform,
+                    null));
             }
         }
 
-        return new GameScanResultDto(
-            Platform: Platform,
-            Games: games,
-            IsSuccess: games.Count > 0,
-            Message: null);
+        return Result<ImmutableArray<ScannedGame>>.Success([.. games]);
     }
+
 }

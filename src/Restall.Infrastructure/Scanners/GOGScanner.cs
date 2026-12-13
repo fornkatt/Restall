@@ -2,21 +2,23 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 using Microsoft.Extensions.Logging;
-using Restall.Application.DTOs;
+using Restall.Application.Common;
+using Restall.Application.Common.Enums;
+using Restall.Application.DTOs.GameScanDTOs;
 using Restall.Application.Interfaces.Driven;
 using Restall.Application.Logging;
 using Restall.Domain.Entities;
 using Restall.Infrastructure.DTOs.Heroic;
 using Restall.Infrastructure.Helpers;
 using Restall.Infrastructure.Scanners.Heroic;
+using System.Collections.Immutable;
 using System.Runtime.Versioning;
-
 
 
 namespace Restall.Infrastructure.Scanners;
 
 // TODO: surface Result/Result<T> in applicable methods. Use ErrorType, log at call-site if appropriate
-internal sealed partial class GOGScanner : IPlatformScannerService
+internal sealed partial class GOGScanner : IGameScanner
 {
     private readonly ILogger<GOGScanner> _logger;
     private readonly IPathService _pathService;
@@ -29,44 +31,45 @@ internal sealed partial class GOGScanner : IPlatformScannerService
         _pathService = pathService;
     }
 
-    public Task<GameScanResultDto> ScanAsync() => Task.Run(ScanGOG);
-    public Game.Platform Platform => Game.Platform.GOG;
+    public GameSource Source => GameSource.GOGGalaxy;
+    public SourceAvailability CheckAvailability() => SourceAvailability.Found();
 
-    private GameScanResultDto ScanGOG()
+    public Task<Result<ImmutableArray<ScannedGame>>> ScanAsync(CancellationToken cancellationToken = default) =>
+        Task.Run(ScanGOG, cancellationToken);
+
+
+    private const Game.Platform Platform = Game.Platform.GOG;
+
+    private Result<ImmutableArray<ScannedGame>> ScanGOG()
     {
-        var games = new List<Game>();
-        var errors = new List<string>();
+        List<ScannedGame> games = [];
+
         if (OperatingSystem.IsWindows())
+            games.AddRange(ScanGOGLibrary());
+
+        if (!Directory.Exists(_pathService.GetHeroicPath()))
+            return Result<ImmutableArray<ScannedGame>>.Success([.. games]);
+
+        var heroic = ScanHeroicLibrary();
+        if (heroic.IsSuccess)
         {
-            var (gogGames, error) = ScanGOGLibrary();
-            games.AddRange(gogGames);
-            if (error is not null) errors.Add(error);
+            games.AddRange(heroic.Value!);
+            return Result<ImmutableArray<ScannedGame>>.Success([.. games]);
         }
 
-        var gogHeroicPath = _pathService.GetHeroicPath();
-
-        if (Directory.Exists(gogHeroicPath))
-        {
-            var (heroicGames, error) = ScanHeroicLibrary();
-            games.AddRange(heroicGames);
-            if (error is not null) errors.Add(error);
-        }
-
-        return new GameScanResultDto(
-            Platform: Game.Platform.GOG,
-            Games: games,
-            IsSuccess: games.Count > 0,
-            Message: errors.Count > 0 ? string.Join(", ", errors) : null);
+        return games.Count > 0
+            ? Result<ImmutableArray<ScannedGame>>.Partial([.. games], heroic.Message,
+                WarningType.GameScanEntriesSkipped)
+            : Result<ImmutableArray<ScannedGame>>.Error(heroic.Message, heroic.ErrorType, heroic.Exception);
     }
 
     [SupportedOSPlatform("windows")]
-    private (List<Game> games, string? error) ScanGOGLibrary()
+    private List<ScannedGame> ScanGOGLibrary()
     {
-        var games = new List<Game>();
-
+        List<ScannedGame> games = [];
 
         using var key = GameScanHelper.GetOpenRegistryKey(@"GOG.com\Games");
-        if (key is null) return (games, null);
+        if (key is null) return [];
 
         foreach (var subName in key.GetSubKeyNames())
         {
@@ -90,13 +93,11 @@ internal sealed partial class GOGScanner : IPlatformScannerService
                     continue;
                 }
 
-                games.Add(new Game
-                {
-                    Name = name,
-                    InstallFolder = path,
-                    PlatformName = Platform,
-                    PlatformId = subName
-                });
+                games.Add(new ScannedGame(
+                    name,
+                    path,
+                    Platform,
+                    subName));
             }
 
             catch (Exception ex)
@@ -105,18 +106,18 @@ internal sealed partial class GOGScanner : IPlatformScannerService
             }
         }
 
-        return (games, null);
+        return games;
     }
 
-    private (List<Game> games, string? error) ScanHeroicLibrary()
+    private Result<List<ScannedGame>> ScanHeroicLibrary()
     {
-        var games = new List<Game>();
+        List<ScannedGame> games = [];
 
         var installedJsonPath = _pathService.GetHeroicInstalledPath(Platform);
         var gogLibraryJsonPath = _pathService.GetHeroicStoreCache(Platform, "gog_library.json");
 
         if (!File.Exists(installedJsonPath) || !File.Exists(gogLibraryJsonPath))
-            return (games, null);
+            return Result<List<ScannedGame>>.Success([]);
 
 
         List<HeroicInstalledGame> installedGames;
@@ -128,13 +129,14 @@ internal sealed partial class GOGScanner : IPlatformScannerService
         catch (Exception ex)
         {
             _logger.HeroicInstalledJsonReadFailure(Platform, installedJsonPath, ex);
-            return (games, installedJsonPath);
+            return Result<List<ScannedGame>>.Error("Couldn't read Heroic's installed.json",
+                ErrorType.JsonParseFailure, ex);
         }
 
         if (installedGames.Count == 0)
         {
             _logger.HeroicInstalledEmpty(Platform, installedJsonPath);
-            return (games, null);
+            return Result<List<ScannedGame>>.Success([]);
         }
 
         var libraryTitles = new Dictionary<string, string>();
@@ -152,13 +154,14 @@ internal sealed partial class GOGScanner : IPlatformScannerService
         catch (Exception ex)
         {
             _logger.HeroicLibraryReadFailure(Platform, gogLibraryJsonPath, ex);
-            return (games, gogLibraryJsonPath);
+            return Result<List<ScannedGame>>.Error("Couldn't read Heroic's gog_library.json",
+                ErrorType.JsonParseFailure, ex);
         }
 
         if (libraryTitles.Count == 0)
         {
             _logger.HeroicLibraryEmpty(Platform, gogLibraryJsonPath);
-            return (games, null);
+            return Result<List<ScannedGame>>.Success([]);
         }
 
         foreach (var entry in installedGames)
@@ -193,14 +196,11 @@ internal sealed partial class GOGScanner : IPlatformScannerService
                     continue;
                 }
 
-
-                games.Add(new Game
-                {
-                    Name = title,
-                    InstallFolder = installPath,
-                    PlatformName = Platform,
-                    PlatformId = entry.AppName
-                });
+                games.Add(new ScannedGame(
+                    title,
+                    installPath,
+                    Platform,
+                    entry.AppName));
             }
             catch (Exception ex)
             {
@@ -208,6 +208,6 @@ internal sealed partial class GOGScanner : IPlatformScannerService
             }
         }
 
-        return (games, null);
+        return Result<List<ScannedGame>>.Success(games);
     }
 }

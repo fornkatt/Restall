@@ -2,20 +2,23 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 using Microsoft.Extensions.Logging;
-using Restall.Application.DTOs;
+using Restall.Application.Common;
+using Restall.Application.Common.Enums;
+using Restall.Application.DTOs.GameScanDTOs;
 using Restall.Application.Interfaces.Driven;
 using Restall.Application.Logging;
 using Restall.Domain.Entities;
 using Restall.Infrastructure.DTOs.Heroic;
 using Restall.Infrastructure.Helpers;
 using Restall.Infrastructure.Scanners.Heroic;
+using System.Collections.Immutable;
 using System.Text.Json;
 
 
 namespace Restall.Infrastructure.Scanners;
 
 // TODO: surface Result/Result<T> in applicable methods. Use ErrorType, log at call-site if appropriate
-internal sealed partial class EpicScanner : IPlatformScannerService
+internal sealed partial class EpicScanner : IGameScanner
 {
     private readonly ILogger<EpicScanner> _logger;
     private readonly IPathService _pathService;
@@ -28,45 +31,41 @@ internal sealed partial class EpicScanner : IPlatformScannerService
         _pathService = pathService;
     }
 
-    public Task<GameScanResultDto> ScanAsync() => Task.Run(ScanEpic);
-    public Game.Platform Platform => Game.Platform.Epic;
 
-    private GameScanResultDto ScanEpic()
+    public GameSource Source => GameSource.EpicGamesLauncher;
+    public SourceAvailability CheckAvailability() => SourceAvailability.Found();
+
+    public Task<Result<ImmutableArray<ScannedGame>>> ScanAsync(CancellationToken cancellationToken = default) =>
+        Task.Run(ScanEpic, cancellationToken);
+
+
+    private const Game.Platform Platform = Game.Platform.Epic;
+
+    private Result<ImmutableArray<ScannedGame>> ScanEpic()
     {
-        var games = new List<Game>();
-        var errors = new List<string>();
+        List<ScannedGame> games = [];
+        var epicInstalledPath = _pathService.GetEpicInstallPath();
+        if (OperatingSystem.IsWindows() && Directory.Exists(epicInstalledPath))
+            games.AddRange(ScanEpicLibrary(epicInstalledPath));
+        if (!Directory.Exists(_pathService.GetHeroicPath()))
+            return Result<ImmutableArray<ScannedGame>>.Success([.. games]);
 
-        if (OperatingSystem.IsWindows())
+        var heroic = ScanHeroicLibrary();
+        if (heroic.IsSuccess)
         {
-            var ueInstallPath = _pathService.GetEpicInstallPath();
-
-            if (Directory.Exists(ueInstallPath))
-            {
-                var (epicLibrary, error) = ScanEpicLibrary(ueInstallPath);
-                games.AddRange(epicLibrary);
-                if (error is not null) errors.Add(error);
-            }
+            games.AddRange(heroic.Value!);
+            return Result<ImmutableArray<ScannedGame>>.Success([.. games]);
         }
 
-        var epicHeroicPath = _pathService.GetHeroicPath();
-
-        if (Directory.Exists(epicHeroicPath))
-        {
-            var (epicHeroicLibrary, error) = ScanHeroicLibrary();
-            games.AddRange(epicHeroicLibrary);
-            if (error is not null) errors.Add(error);
-        }
-
-        return new GameScanResultDto(
-            Platform: Game.Platform.Epic,
-            Games: games,
-            IsSuccess: games.Count > 0,
-            Message: errors.Count > 0 ? string.Join(", ", errors) : null);
+        return games.Count > 0
+            ? Result<ImmutableArray<ScannedGame>>.Partial([.. games], heroic.Message,
+                WarningType.GameScanEntriesSkipped)
+            : Result<ImmutableArray<ScannedGame>>.Error(heroic.Message, heroic.ErrorType, heroic.Exception);
     }
 
-    private (List<Game> games, string? error) ScanEpicLibrary(string manifestDir)
+    private List<ScannedGame> ScanEpicLibrary(string manifestDir)
     {
-        var games = new List<Game>();
+        List<ScannedGame> games = [];
 
         foreach (var file in Directory.GetFiles(manifestDir, "*.item"))
         {
@@ -105,13 +104,12 @@ internal sealed partial class EpicScanner : IPlatformScannerService
 
                 if (GameScanHelper.NonGame(installPath)) continue;
 
-                games.Add(new Game
-                {
-                    Name = name,
-                    InstallFolder = installPath,
-                    PlatformName = Platform,
-                    PlatformId = appName
-                });
+                games.Add(new ScannedGame(
+                    name,
+                    installPath,
+                    Platform,
+                    appName
+                ));
             }
             catch (Exception ex)
             {
@@ -119,17 +117,18 @@ internal sealed partial class EpicScanner : IPlatformScannerService
             }
         }
 
-        return (games, null);
+        return games;
     }
 
-    private (List<Game> games, string? error) ScanHeroicLibrary()
+    private Result<List<ScannedGame>> ScanHeroicLibrary()
     {
-        var games = new List<Game>();
+        var games = new List<ScannedGame>();
         var installedJsonPath = _pathService.GetHeroicInstalledPath(Platform);
         var epicLibraryJsonPath = _pathService.GetHeroicStoreCache(Platform, "legendary_library.json");
 
         if (!File.Exists(installedJsonPath) || !File.Exists(epicLibraryJsonPath))
-            return (games, null);
+            return Result<List<ScannedGame>>.Success([]);
+
 
         List<HeroicInstalledGame> installedGames;
         try
@@ -140,13 +139,14 @@ internal sealed partial class EpicScanner : IPlatformScannerService
         catch (Exception ex)
         {
             _logger.HeroicInstalledJsonReadFailure(Platform, installedJsonPath, ex);
-            return (games, installedJsonPath);
+            return Result<List<ScannedGame>>.Error("Couldn't read Heroic's installed.json",
+                ErrorType.JsonParseFailure, ex);
         }
 
         if (installedGames.Count == 0)
         {
             _logger.HeroicInstalledEmpty(Platform, installedJsonPath);
-            return (games, null);
+            return Result<List<ScannedGame>>.Success([]);
         }
 
         var libraryTitles = new Dictionary<string, string>();
@@ -164,13 +164,14 @@ internal sealed partial class EpicScanner : IPlatformScannerService
         catch (Exception ex)
         {
             _logger.HeroicLibraryReadFailure(Platform, epicLibraryJsonPath, ex);
-            return (games, epicLibraryJsonPath);
+            return Result<List<ScannedGame>>.Error("Couldn't read Heroic's legendary_library.json",
+                ErrorType.JsonParseFailure, ex);
         }
 
         if (libraryTitles.Count == 0)
         {
             _logger.HeroicLibraryEmpty(Platform, epicLibraryJsonPath);
-            return (games, null);
+            return Result<List<ScannedGame>>.Success([]);
         }
 
         foreach (var entry in installedGames)
@@ -206,13 +207,12 @@ internal sealed partial class EpicScanner : IPlatformScannerService
                 }
 
 
-                games.Add(new Game
-                {
-                    Name = title,
-                    InstallFolder = installPath,
-                    PlatformName = Platform,
-                    PlatformId = entry.AppName
-                });
+                games.Add(new ScannedGame(
+                    title,
+                    installPath,
+                    Platform,
+                    entry.AppName
+                ));
             }
             catch (Exception ex)
             {
@@ -220,9 +220,6 @@ internal sealed partial class EpicScanner : IPlatformScannerService
             }
         }
 
-        return (games, null);
+        return Result<List<ScannedGame>>.Success(games);
     }
 }
-
-
-

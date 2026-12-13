@@ -30,6 +30,9 @@
       <Compile Update="UseCases\OpenWebLinkUseCase.Logging.cs">
         <DependentUpon>OpenWebLinkUseCase.cs</DependentUpon>
       </Compile>
+      <Compile Update="Services\GameScannerOrchestrator.Logging.cs">
+        <DependentUpon>GameScannerOrchestrator.cs</DependentUpon>
+      </Compile>
     </ItemGroup>
 
 </Project>

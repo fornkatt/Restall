@@ -5,6 +5,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Restall.Application.Common;
 using Restall.Application.Common.Enums;
 using Restall.Application.DTOs;
+using Restall.Application.DTOs.GameScanDTOs;
 using Restall.Application.DTOs.RenoDXDTOs;
 using Restall.Application.Services;
 using Restall.Application.Stores;
@@ -19,6 +20,8 @@ public class FullLibraryRefreshUseCaseTests
 {
     private readonly FakeGameDetectionService _gameDetectionService = new();
     private readonly FakeGameExecutableReader _gameExecutableReader = new();
+    private readonly FakeGameScanner _testScanner = new(GameSource.Steam);
+    private readonly FakeEngineDetectionService _engineDetectionService = new();
     private readonly FakeParseService _parseService = new();
     private readonly FakeRenoDXModSourceService _renoDXModSourceService = new();
     private readonly RenoDXCatalog _renoDXCatalog = new();
@@ -110,13 +113,13 @@ public class FullLibraryRefreshUseCaseTests
     public async Task ExecuteAsync_GameScanFails_ReturnsScanErrorMessageAndStillLoadsSnapshot()
     {
         ArrangeSuccessfulRefresh();
-        _gameDetectionService.ReturnScanFailure("Failed to scan game libraries. Please try rescanning.");
+        _testScanner.ReturnScanFailure(ErrorType.FileSystemError);
         var sut = CreateUseCase();
 
         var actual = await sut.ExecuteAsync();
 
         Assert.False(actual.IsSuccess);
-        Assert.Equal("Failed to scan game libraries. Please try rescanning.", actual.ErrorMessage);
+        Assert.Null(actual.ErrorMessage);
         Assert.Same(s_snapshot, _renoDXCatalog.Snapshot);
     }
 
@@ -154,6 +157,20 @@ public class FullLibraryRefreshUseCaseTests
         Assert.Equal(Architecture.X32, entry.RecommendedArchitecture);
     }
 
+    [Fact]
+    public async Task ExecuteAsync_NoExecutableFound_ReturnsNoGameEntries()
+    {
+        ArrangeSuccessfulRefresh();
+        _engineDetectionService.ReturnNoExecutable();
+        var sut = CreateUseCase();
+
+        var actual = await sut.ExecuteAsync();
+
+        Assert.Empty(actual.GameEntries);
+        Assert.True(actual.IsSuccess);
+    }
+
+
     private void ArrangeSuccessfulRefresh()
     {
         var testGame = new Game
@@ -161,7 +178,8 @@ public class FullLibraryRefreshUseCaseTests
             Name = "Test Game",
             ExecutablePath = Path.Combine("games", "Test Game", "TestGame.exe")
         };
-
+        _testScanner.ReturnGames(new ScannedGame("Test Game", Path.Combine("games", "Test Game"), Game.Platform.Steam,
+            "1"));
         _gameDetectionService.ReturnGames(testGame);
         _parseService.ReturnReShadeVersions(["6.5.0"]);
         _parseService.ReturnSnapshot(s_snapshot);
@@ -173,7 +191,7 @@ public class FullLibraryRefreshUseCaseTests
 
     private FullLibraryRefreshUseCase CreateUseCase() =>
         new(NullLogger<FullLibraryRefreshUseCase>.Instance,
-            _gameDetectionService,
+            _engineDetectionService,
             new FakeGameArtworkService(),
             new FakeModDetectionService(),
             _gameExecutableReader,
@@ -183,5 +201,6 @@ public class FullLibraryRefreshUseCaseTests
             new RenoDXModDatabaseBuilder(NullLogger<RenoDXModDatabaseBuilder>.Instance),
             _renoDXCatalog,
             new GameEntryAssembler(NullLogger<GameEntryAssembler>.Instance, _renoDXCatalog,
-                new FakeUpdateCheckService()));
+                new FakeUpdateCheckService()),
+            new GameScannerOrchestrator([_testScanner], NullLogger<GameScannerOrchestrator>.Instance));
 }

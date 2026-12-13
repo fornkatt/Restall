@@ -2,17 +2,19 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 using Microsoft.Extensions.Logging;
-using Restall.Application.DTOs;
+using Restall.Application.Common;
+using Restall.Application.Common.Enums;
+using Restall.Application.DTOs.GameScanDTOs;
 using Restall.Application.Interfaces.Driven;
 using Restall.Domain.Entities;
+using System.Collections.Immutable;
 using System.Xml.Linq;
 
 namespace Restall.Infrastructure.Scanners;
 
 // TODO: surface Result/Result<T> in applicable methods. Use ErrorType, log at call-site if appropriate
 
-// TODO(logging-refactor): just swap the logging implementations
-internal sealed partial class XboxScanner : IPlatformScannerService
+internal sealed partial class XboxScanner : IGameScanner
 {
     private readonly ILogger<XboxScanner> _logger;
 
@@ -23,31 +25,27 @@ internal sealed partial class XboxScanner : IPlatformScannerService
         _logger = logger;
     }
 
-    public Task<GameScanResultDto> ScanAsync() => Task.Run(ScanXbox);
-    public Game.Platform Platform => Game.Platform.Xbox;
+    public GameSource Source => GameSource.XboxApp;
+    public SourceAvailability CheckAvailability() => SourceAvailability.Found();
 
-    private GameScanResultDto ScanXbox()
+    public Task<Result<ImmutableArray<ScannedGame>>> ScanAsync(CancellationToken cancellationToken = default) =>
+        Task.Run(ScanXbox, cancellationToken);
+
+    private const Game.Platform Platform = Game.Platform.Xbox;
+
+    private Result<ImmutableArray<ScannedGame>> ScanXbox()
     {
-        var games = new List<Game>();
-        var errors = new List<string>();
+        List<ScannedGame> games = [];
 
         foreach (var xboxPath in GetXboxInstallPaths())
-        {
-            var (library, error) = ScanXboxLibrary(xboxPath);
-            games.AddRange(library);
-            if (error is not null) errors.Add(error);
-        }
+            games.AddRange(ScanXboxLibrary(xboxPath));
+        return Result<ImmutableArray<ScannedGame>>.Success([.. games]);
 
-        return new GameScanResultDto(
-            Platform: Game.Platform.Xbox,
-            Games: games,
-            IsSuccess: games.Count > 0,
-            Message: errors.Count > 0 ? string.Join(", ", errors) : null);
     }
 
-    private (List<Game> games, string? error) ScanXboxLibrary(string installPath)
+    private List<ScannedGame> ScanXboxLibrary(string installPath)
     {
-        var games = new List<Game>();
+        List<ScannedGame> games = [];
 
         foreach (var gameDir in Directory.EnumerateDirectories(installPath))
         {
@@ -82,15 +80,12 @@ internal sealed partial class XboxScanner : IPlatformScannerService
 
                 var iconPath = iconFile is not null ? Path.Combine(gameDir, "Content", iconFile) : null;
 
-                games.Add(new Game
-                {
-                    Name = resolvedName,
-                    InstallFolder = gameDir,
-                    ExecutablePath = contentDir,
-                    ThumbnailPathString = File.Exists(iconPath) ? iconPath : null,
-                    PlatformName = Platform,
-                    PlatformId = storeId
-                });
+                games.Add(new ScannedGame(
+                    resolvedName,
+                    gameDir,
+                    Platform,
+                    storeId,
+                    ExecutableHint: contentDir));
             }
             catch (Exception ex)
             {
@@ -98,7 +93,7 @@ internal sealed partial class XboxScanner : IPlatformScannerService
             }
         }
 
-        return (games, null);
+        return games;
     }
 
 
@@ -121,4 +116,5 @@ internal sealed partial class XboxScanner : IPlatformScannerService
             .Where(d => d.DriveType == DriveType.Fixed && d.IsReady)
             .Select(d => Path.Combine(d.RootDirectory.FullName, "XboxGames"))
             .Where(Directory.Exists).ToList();
+
 }

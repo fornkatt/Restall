@@ -48,9 +48,6 @@
       <Compile Update="Services\GameArtworkService.Logging.cs">
         <DependentUpon>GameArtworkService.cs</DependentUpon>
       </Compile>
-      <Compile Update="Services\GameDetectionService.Logging.cs">
-        <DependentUpon>GameDetectionService.cs</DependentUpon>
-      </Compile>
       <Compile Update="Scanners\EAScanner.Logging.cs">
         <DependentUpon>EAScanner.cs</DependentUpon>
       </Compile>

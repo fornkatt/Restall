@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 using CommunityToolkit.Mvvm.ComponentModel;
-using Restall.Application.DTOs;
+using Restall.Application.DTOs.GameScanDTOs;
 using Restall.Application.DTOs.Responses;
 using Restall.Application.Interfaces.Driving;
 using System;
@@ -30,9 +30,9 @@ public sealed partial class StartupWindowViewModel : ObservableObject
 
     public async Task InitializeAsync()
     {
-        var progress = new Progress<GameScanProgressReportDto>(report =>
+        var progress = new Progress<GameScanProgressReport>(report =>
         {
-            StatusMessage = $"Scanning... Completed: {report.CompletedPlatform} " +
+            StatusMessage = $"Scanning... Completed: {report.CompletedSourceName} " +
                             $"({report.ScannersCompleted}/{report.TotalScanners})";
         });
 

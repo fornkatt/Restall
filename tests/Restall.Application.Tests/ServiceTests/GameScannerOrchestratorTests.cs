@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 
+using Microsoft.Extensions.Logging.Abstractions;
 using Restall.Application.Common.Enums;
 using Restall.Application.DTOs.GameScanDTOs;
 using Restall.Application.Services;
@@ -106,7 +107,7 @@ public class GameScannerOrchestratorTests
     }
 
     private GameScannerOrchestrator CreateOrchestrator(params FakeGameScanner[] scanners) =>
-        new(scanners);
+        new(scanners, NullLogger<GameScannerOrchestrator>.Instance);
 
     private static ScannedGame CreateGame(string installFolder) =>
         new("Game", installFolder, Game.Platform.Unknown, null);

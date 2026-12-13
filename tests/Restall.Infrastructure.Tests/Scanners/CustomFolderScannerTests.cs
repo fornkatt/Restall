@@ -22,12 +22,12 @@ public sealed class CustomFolderScannerTests : IDisposable
         var sut = new CustomFolderScanner(new FakeFolderProvider(_root), NullLogger<CustomFolderScanner>.Instance);
 
         // Act
-        var result = await sut.ScanAsync();
+        var result = await sut.ScanAsync(TestContext.Current.CancellationToken);
 
         // Assert
-        var game = Assert.Single(result.Games);
+        var game = Assert.Single(result.Value);
         Assert.Equal("Hades", game.Name);
-        Assert.Equal(Game.Platform.Custom, game.PlatformName);
+        Assert.Equal(Game.Platform.Custom, game.Platform);
         Assert.Null(game.PlatformId);
     }
 
@@ -40,10 +40,10 @@ public sealed class CustomFolderScannerTests : IDisposable
         var sut = new CustomFolderScanner(new FakeFolderProvider(_root), NullLogger<CustomFolderScanner>.Instance);
 
         // Act
-        var result = await sut.ScanAsync();
+        var result = await sut.ScanAsync(TestContext.Current.CancellationToken);
 
         // Assert
-        var game = Assert.Single(result.Games);
+        var game = Assert.Single(result.Value);
         Assert.Equal("Hades", game.Name);
     }
 
@@ -55,10 +55,10 @@ public sealed class CustomFolderScannerTests : IDisposable
         var sut = new CustomFolderScanner(new FakeFolderProvider(missingFolder), NullLogger<CustomFolderScanner>.Instance);
 
         // Act
-        var result = await sut.ScanAsync();
+        var result = await sut.ScanAsync(TestContext.Current.CancellationToken);
 
         // Assert
-        Assert.Empty(result.Games);
+        Assert.Empty(result.Value);
     }
 
     [Fact]
@@ -70,10 +70,10 @@ public sealed class CustomFolderScannerTests : IDisposable
         var sut = new CustomFolderScanner(new FakeFolderProvider(missingFolder, _root), NullLogger<CustomFolderScanner>.Instance);
 
         // Act
-        var result = await sut.ScanAsync();
+        var result = await sut.ScanAsync(TestContext.Current.CancellationToken);
 
         // Assert
-        var game = Assert.Single(result.Games);
+        var game = Assert.Single(result.Value);
         Assert.Equal("Hades", game.Name);
     }
 

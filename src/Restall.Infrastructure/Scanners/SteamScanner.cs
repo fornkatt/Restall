@@ -2,17 +2,20 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 using Microsoft.Extensions.Logging;
-using Restall.Application.DTOs;
+using Restall.Application.Common;
+using Restall.Application.Common.Enums;
+using Restall.Application.DTOs.GameScanDTOs;
 using Restall.Application.Interfaces.Driven;
 using Restall.Domain.Entities;
 using Restall.Infrastructure.Helpers;
 using Restall.Infrastructure.Scanners.Common;
+using System.Collections.Immutable;
 using System.Text.RegularExpressions;
 
 namespace Restall.Infrastructure.Scanners;
 
 // TODO: surface Result/Result<T> in applicable methods. Use ErrorType, log at call-site if appropriate
-internal sealed partial class SteamScanner : IPlatformScannerService
+internal sealed partial class SteamScanner : IGameScanner
 {
     private readonly ILogger<SteamScanner> _logger;
     private readonly IPathService _pathService;
@@ -26,40 +29,28 @@ internal sealed partial class SteamScanner : IPlatformScannerService
         _pathService = pathService;
     }
 
-    public Task<GameScanResultDto> ScanAsync() => Task.Run(ScanSteam);
-    public Game.Platform Platform => Game.Platform.Steam;
+    public GameSource Source => GameSource.Steam;
+    public SourceAvailability CheckAvailability() => SourceAvailability.Found();
 
-    private GameScanResultDto ScanSteam()
+    public Task<Result<ImmutableArray<ScannedGame>>> ScanAsync(CancellationToken cancellationToken = default) =>
+        Task.Run(ScanSteam, cancellationToken);
+
+    private Result<ImmutableArray<ScannedGame>> ScanSteam()
     {
-        var games = new List<Game>();
-        var errors = new List<string>();
-        var steamPath = GetInstallPath();
-
-        steamPath = GameScanHelper.NormalizePath(steamPath);
+        List<ScannedGame> games = [];
+        var steamPath = GameScanHelper.NormalizePath(GetInstallPath());
 
         if (string.IsNullOrWhiteSpace(steamPath))
-            return new GameScanResultDto(
-                Game.Platform.Steam,
-                [],
-                IsSuccess: false,
-                Message: "Steam installation not found");
+            return Result<ImmutableArray<ScannedGame>>.Success([]);
+        // not installed → silent
+        var librariesResult = GetSteamLibraries(steamPath);
+        if (!librariesResult.IsSuccess)
+            return Result<ImmutableArray<ScannedGame>>.Error(librariesResult.Message,
+                librariesResult.ErrorType, librariesResult.Exception);
 
-
-        var (steamLibraries, libraryError) = GetSteamLibraries(steamPath);
-        if (libraryError is not null) errors.Add(libraryError);
-
-        foreach (var library in steamLibraries)
-        {
-            var (libraryGames, error) = ScanSteamLibrary(library);
-            games.AddRange(libraryGames);
-            if (error is not null) errors.Add(error);
-        }
-
-        return new GameScanResultDto(
-            Platform: Game.Platform.Steam,
-            Games: games,
-            IsSuccess: games.Count > 0,
-            Message: errors.Count > 0 ? string.Join(", ", errors) : null);
+        foreach (var library in librariesResult.Value!)
+            games.AddRange(ScanSteamLibrary(library));
+        return Result<ImmutableArray<ScannedGame>>.Success([.. games]);
     }
 
     private string? GetInstallPath() =>
@@ -68,15 +59,15 @@ internal sealed partial class SteamScanner : IPlatformScannerService
             : _pathService.GetSteamLinuxPaths().FirstOrDefault(Directory.Exists);
 
 
-    private (List<Game> games, string? error) ScanSteamLibrary(string library)
+    private List<ScannedGame> ScanSteamLibrary(string library)
     {
-        var games = new List<Game>();
+        List<ScannedGame> games = [];
         var steamapps = Path.Combine(library, "steamapps");
 
         if (!Directory.Exists(steamapps))
         {
             LogSteamAppsFolderNotFound(steamapps);
-            return (games, null);
+            return [];
         }
 
 
@@ -113,14 +104,8 @@ internal sealed partial class SteamScanner : IPlatformScannerService
                     continue;
                 }
 
-
-                games.AddRange(GameExpander.ExpandCollection(new Game
-                {
-                    Name = name,
-                    InstallFolder = rootPath,
-                    PlatformName = Platform,
-                    PlatformId = appId
-                }));
+                games.AddRange(GameExpander.ExpandCollection(
+                    new ScannedGame(name, rootPath, Game.Platform.Steam, appId)));
             }
             catch (Exception ex)
             {
@@ -128,14 +113,15 @@ internal sealed partial class SteamScanner : IPlatformScannerService
             }
         }
 
-        return (games, null);
+        return games;
     }
 
-    private (List<string> libraries, string? error) GetSteamLibraries(string path)
+    private Result<List<string>> GetSteamLibraries(string path)
     {
         var libraries = new List<string>();
         var vdfPath = Path.Combine(path, "steamapps", "libraryfolders.vdf");
-        if (!File.Exists(vdfPath)) return (libraries, null);
+        if (!File.Exists(vdfPath)) return Result<List<string>>.Success([]);
+
 
         string content;
 
@@ -147,7 +133,8 @@ internal sealed partial class SteamScanner : IPlatformScannerService
         {
             //Unsure about this
             LogSteamLibraryFolderVdfReadFailure(vdfPath, ex);
-            return (libraries, "Failed to read Steam's libraryfolders.vdf");
+            return Result<List<string>>.Error("Failed to read Steam's libraryfolders.vdf",
+                ErrorType.FileSystemError, ex);
         }
 
         foreach (Match match in RegexHelper.SteamLibraryRegex.Matches(content))
@@ -158,6 +145,6 @@ internal sealed partial class SteamScanner : IPlatformScannerService
                 libraries.Add(libraryPath);
         }
 
-        return (libraries, null);
+        return Result<List<string>>.Success(libraries);
     }
 }

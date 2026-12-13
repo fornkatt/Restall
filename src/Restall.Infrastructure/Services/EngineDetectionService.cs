@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 using Microsoft.Extensions.Logging;
+using Restall.Application.DTOs.GameScanDTOs;
 using Restall.Application.Helpers;
 using Restall.Application.Interfaces.Driven;
 using Restall.Domain.Entities;
@@ -12,6 +13,9 @@ namespace Restall.Infrastructure.Services;
 // TODO: surface Result/Result<T> in applicable methods. Use ErrorType, log at call-site if appropriate
 // TODO: LOOK INTO CHANGING UNITY ENGINE DETECTION
 // TODO(logging-refactor): just swap the logging implementations
+// TODO: Get rid of MaxDegreeOfParallelism with measuring and caching the exe,
+// TODO: engine and bitness per installfolder
+// TODO: Create local DB to check only new or changed games get inspected.
 internal sealed partial class EngineDetectionService : IEngineDetectionService
 {
     private readonly ILogger<EngineDetectionService> _logger;
@@ -22,7 +26,7 @@ internal sealed partial class EngineDetectionService : IEngineDetectionService
         _logger = logger;
     }
 
-    public (string? executablePath, Game.Engine engine) DetectExecutablePathAndEngine(string rootPath,
+    private (string? executablePath, Game.Engine engine) DetectExecutablePathAndEngine(string rootPath,
         Game.Platform platform)
     {
         var uePath = FindUEBinariesFolder(rootPath);
@@ -39,6 +43,26 @@ internal sealed partial class EngineDetectionService : IEngineDetectionService
         return unityPlayer is not null
             ? (Path.GetDirectoryName(unityPlayer), Game.Engine.Unity)
             : (FindShallowExeFolder(rootPath), Game.Engine.Unknown);
+    }
+
+    public Game? Inspect(ScannedGame scannedGame)
+    {
+        var searchRoot = scannedGame.ExecutableHint ?? scannedGame.InstallFolder;
+        var (executablePath, engine) = DetectExecutablePathAndEngine(searchRoot, scannedGame.Platform);
+
+        if (executablePath is null)
+            return null;
+
+        return new Game
+        {
+            Name = scannedGame.Name,
+            InstallFolder = scannedGame.InstallFolder,
+            ExecutablePath = executablePath,
+            EngineName = engine,
+            PlatformName = scannedGame.Platform,
+            PlatformId = scannedGame.PlatformId
+        };
+
     }
 
 
