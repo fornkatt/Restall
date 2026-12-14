@@ -6,7 +6,7 @@ using Restall.Application.Interfaces.Driven;
 using Restall.Domain.Entities;
 using Restall.Infrastructure.Scanners;
 
-namespace Restall.Infrastructure.Tests.Scanners;
+namespace Restall.Infrastructure.Tests.ScannerTests;
 
 public sealed class CustomFolderScannerTests : IDisposable
 {
