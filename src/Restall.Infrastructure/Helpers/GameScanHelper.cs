@@ -2,7 +2,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 using Microsoft.Win32;
+using Restall.Application.Common;
+using Restall.Application.Common.Enums;
 using Restall.Application.DTOs.GameScanDTOs;
+using Restall.Infrastructure.DTOs;
 using System.Runtime.Versioning;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -36,6 +39,54 @@ internal static class GameScanHelper
         }
     }
 
+    internal static string? GetStringValue(Result<RegistryKeySnapshot?> keyResult, string valueName) =>
+        keyResult.Value?.StringValues.GetValueOrDefault(valueName) is { } value && !string.IsNullOrWhiteSpace(value)
+            ? value
+            : null;
+
+    internal static Result<string> ReadAllText(string path)
+    {
+        try
+        {
+            return Result<string>.Success(File.ReadAllText(path));
+        }
+        catch (FileNotFoundException ex)
+        {
+            return Result<string>.Error($"\"{path}\" not found", ErrorType.FileNotFound, ex);
+        }
+        catch (DirectoryNotFoundException ex)
+        {
+            return Result<string>.Error($"\"{path}\" not found", ErrorType.FileNotFound, ex);
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            return Result<string>.Error($"No permission to read \"{path}\"", ErrorType.PermissionDenied, ex);
+        }
+        catch (IOException ex)
+        {
+            return Result<string>.Error($"Failed to read \"{path}\"", ErrorType.FileSystemError, ex);
+        }
+    }
+    internal static Result<string[]> GetFiles(string directory, string searchPattern)
+    {
+        try
+        {
+            return Result<string[]>.Success(Directory.GetFiles(directory, searchPattern));
+        }
+        catch (DirectoryNotFoundException ex)
+        {
+            return Result<string[]>.Error($"\"{directory}\" not found", ErrorType.FileNotFound, ex);
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            return Result<string[]>.Error($"No permission to list \"{directory}\"", ErrorType.PermissionDenied, ex);
+        }
+        catch (IOException ex)
+        {
+            return Result<string[]>.Error($"Failed to list \"{directory}\"", ErrorType.FileSystemError, ex);
+        }
+    }
+
     internal static string? NormalizePath(string? path)
         => NormalizePath(path, Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
 
@@ -57,33 +108,6 @@ internal static class GameScanHelper
             ? value.GetString()
               ?? string.Empty
             : string.Empty;
-
-    [SupportedOSPlatform("windows")]
-    internal static string? ReadRegistry(string keyPath, string valueName)
-    {
-        try
-        {
-            var fullPath = keyPath.StartsWith(SoftwareRegistryPath, StringComparison.OrdinalIgnoreCase)
-                ? keyPath
-                : SoftwareRegistryPath + keyPath;
-
-            using var currentUserKey = Registry.CurrentUser.OpenSubKey(fullPath);
-            var value = currentUserKey?.GetValue(valueName) as string;
-            if (value is not null) return value;
-
-            using var localMachineKey = Registry.LocalMachine.OpenSubKey(fullPath);
-            value = localMachineKey?.GetValue(valueName) as string;
-            if (value is not null) return value;
-
-            var wow64Path = fullPath.Replace(SoftwareRegistryPath, Wow64RegistryPath);
-            using var wow64Key = Registry.LocalMachine.OpenSubKey(wow64Path);
-            return wow64Key?.GetValue(valueName) as string;
-        }
-        catch
-        {
-            return null;
-        }
-    }
 
     [SupportedOSPlatform("windows")]
     internal static RegistryKey? GetOpenRegistryKey(string keyPath)

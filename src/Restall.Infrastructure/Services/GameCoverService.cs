@@ -2,10 +2,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 using Microsoft.Extensions.Logging;
+using Restall.Application.Common.Enums;
 using Restall.Application.Helpers;
 using Restall.Application.Interfaces.Driven;
 using Restall.Domain.Entities;
+using Restall.Infrastructure.DTOs;
 using Restall.Infrastructure.Helpers;
+using Restall.Infrastructure.Interfaces;
 using System.Text.Json;
 
 namespace Restall.Infrastructure.Services;
@@ -33,17 +36,23 @@ internal sealed partial class GameCoverService : IGameCoverService
     private readonly IImageResizeService _imageResizeService;
     private readonly ILogger<GameCoverService> _logger;
     private readonly IPathService _pathService;
+    private readonly HostFolders _hostFolders;
+    private readonly IRegistryReader _registryReader;
 
     public GameCoverService(
         IHttpClientFactory clientFactory,
         IImageResizeService imageResizeService,
         ILogger<GameCoverService> logger,
-        IPathService pathService)
+        IPathService pathService,
+        HostFolders hostFolders,
+        IRegistryReader registryReader)
     {
         _clientFactory = clientFactory;
         _imageResizeService = imageResizeService;
         _logger = logger;
         _pathService = pathService;
+        _hostFolders = hostFolders;
+        _registryReader = registryReader;
     }
 
     public async Task DownloadCoverIfMissingAsync(Game game, string coverPath)
@@ -101,9 +110,9 @@ internal sealed partial class GameCoverService : IGameCoverService
         if (string.IsNullOrWhiteSpace(game.PlatformId)) return null;
 
         var appId = game.PlatformId;
-        var steamRoot = FindSteamRoot();
+        var steamRoot = SteamLayout.FindRoot(_hostFolders, _registryReader);
 
-        if (steamRoot is null)
+        if (GameScanHelper.GetPathAvailability(steamRoot).Presence is not SourcePresence.Found)
         {
             LogSteamCoverCopyFailure(game.Name ?? "Unknown Game");
             return null;
@@ -128,22 +137,6 @@ internal sealed partial class GameCoverService : IGameCoverService
         }
 
         return null;
-    }
-
-    private string? FindSteamRoot()
-    {
-        if (OperatingSystem.IsWindows())
-        {
-            var regPath = GameScanHelper.ReadRegistry(@"Valve\Steam", "InstallPath");
-            if (!string.IsNullOrWhiteSpace(regPath) && Directory.Exists(regPath))
-                return regPath;
-
-            var defaultPath = Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), "Steam");
-            if (Directory.Exists(defaultPath)) return defaultPath;
-        }
-
-        return OperatingSystem.IsLinux() ? _pathService.GetSteamLinuxPaths().FirstOrDefault(Directory.Exists) : null;
     }
 
     // GOG ---------------------------------------------------------------------------------

@@ -7,141 +7,176 @@ using Restall.Application.Common.Enums;
 using Restall.Application.DTOs.GameScanDTOs;
 using Restall.Application.Interfaces.Driven;
 using Restall.Domain.Entities;
+using Restall.Infrastructure.DTOs;
 using Restall.Infrastructure.Helpers;
+using Restall.Infrastructure.Interfaces;
 using Restall.Infrastructure.Scanners.Common;
 using System.Collections.Immutable;
 using System.Text.RegularExpressions;
 
 namespace Restall.Infrastructure.Scanners;
 
-// TODO: surface Result/Result<T> in applicable methods. Use ErrorType, log at call-site if appropriate
 internal sealed partial class SteamScanner : IGameScanner
 {
+    private const string SteamAppsFolderName = "steamapps";
+    private const string LibraryFoldersFileName = "libraryfolders.vdf";
+    private const string CommonFolderName = "common";
+    private const string AppManifestPrefix = "appmanifest_";
+    private const string AppManifestSearchPattern = "appmanifest_*.acf";
+
     private readonly ILogger<SteamScanner> _logger;
-    private readonly IPathService _pathService;
+    private readonly HostFolders _hostFolders;
+    private readonly IRegistryReader _registryReader;
 
     public SteamScanner(
         ILogger<SteamScanner> logger,
-        IPathService pathService
+        HostFolders hostFolders,
+        IRegistryReader registryReader
     )
     {
         _logger = logger;
-        _pathService = pathService;
+        _hostFolders = hostFolders;
+        _registryReader = registryReader;
     }
 
     public GameSource Source => GameSource.Steam;
-    public SourceAvailability CheckAvailability() => SourceAvailability.Found();
+    public SourceAvailability CheckAvailability() => GameScanHelper.GetPathAvailability(FindSteamRoot());
 
     public Task<Result<ImmutableArray<ScannedGame>>> ScanAsync(CancellationToken cancellationToken = default) =>
-        Task.Run(ScanSteam, cancellationToken);
+        Task.Run(() => ScanSteamRoot(FindSteamRoot()), cancellationToken);
 
-    private Result<ImmutableArray<ScannedGame>> ScanSteam()
+    private string FindSteamRoot() => SteamLayout.FindRoot(_hostFolders, _registryReader);
+
+    private Result<ImmutableArray<ScannedGame>> ScanSteamRoot(string steamRoot)
     {
         List<ScannedGame> games = [];
-        var steamPath = GameScanHelper.NormalizePath(GetInstallPath());
+        var entriesSkipped = false;
+        var librariesResult = GetSteamLibraries(steamRoot);
 
-        if (string.IsNullOrWhiteSpace(steamPath))
-            return Result<ImmutableArray<ScannedGame>>.Success([]);
-        // not installed → silent
-        var librariesResult = GetSteamLibraries(steamPath);
         if (!librariesResult.IsSuccess)
             return Result<ImmutableArray<ScannedGame>>.Error(librariesResult.Message,
-                librariesResult.ErrorType, librariesResult.Exception);
-
+                librariesResult.ErrorType,
+                librariesResult.Exception);
         foreach (var library in librariesResult.Value!)
-            games.AddRange(ScanSteamLibrary(library));
+        {
+            var libraryResult = ScanSteamLibrary(library);
+            if (!libraryResult.IsSuccess)
+            {
+                entriesSkipped = true;
+                continue;
+            }
+
+            games.AddRange(libraryResult.Value);
+
+            if (libraryResult.IsPartial)
+                entriesSkipped = true;
+        }
+
+        if (entriesSkipped)
+            return Result<ImmutableArray<ScannedGame>>.Partial([.. games],
+                warningType: WarningType.GameScanEntriesSkipped);
+
         return Result<ImmutableArray<ScannedGame>>.Success([.. games]);
     }
 
-    private string? GetInstallPath() =>
-        OperatingSystem.IsWindows()
-            ? GameScanHelper.ReadRegistry(@"Valve\Steam", "SteamPath")
-            : _pathService.GetSteamLinuxPaths().FirstOrDefault(Directory.Exists);
-
-
-    private List<ScannedGame> ScanSteamLibrary(string library)
+    private Result<ImmutableArray<ScannedGame>> ScanSteamLibrary(string library)
     {
         List<ScannedGame> games = [];
-        var steamapps = Path.Combine(library, "steamapps");
+        var skippedCount = 0;
+        var steamapps = Path.Combine(library, SteamAppsFolderName);
+        var steamappsPresence = GameScanHelper.GetPathAvailability(steamapps).Presence;
 
-        if (!Directory.Exists(steamapps))
+        if (steamappsPresence is SourcePresence.NotFound)
         {
             LogSteamAppsFolderNotFound(steamapps);
-            return [];
+            return Result<ImmutableArray<ScannedGame>>.Success([]);
         }
 
+        if (steamappsPresence is SourcePresence.AccessDenied)
+            return Result<ImmutableArray<ScannedGame>>.Partial([],
+                warningType: WarningType.GameScanEntriesSkipped);
 
-        foreach (var acf in Directory.GetFiles(steamapps, "appmanifest_*.acf"))
+        var acfFilesResult = GameScanHelper.GetFiles(steamapps, AppManifestSearchPattern);
+
+        if (!acfFilesResult.IsSuccess)
+            return Result<ImmutableArray<ScannedGame>>.Error(acfFilesResult.Message, acfFilesResult.ErrorType,
+                acfFilesResult.Exception);
+
+        foreach (var acf in acfFilesResult.Value!)
         {
-            var appId = Path.GetFileNameWithoutExtension(acf).Replace("appmanifest_", "");
-
-            try
+            var appId = Path.GetFileNameWithoutExtension(acf).Replace(AppManifestPrefix, "");
+            var contentResult = GameScanHelper.ReadAllText(acf);
+            if (!contentResult.IsSuccess)
             {
-                var content = File.ReadAllText(acf);
-                var name = GameScanHelper.ExtractVdfValue(content, "name");
-                var installDir = GameScanHelper.ExtractVdfValue(content, "installdir");
-
-                if (name is null)
-                {
-                    LogSteamGameNameNotFound(appId, acf);
-                    continue;
-                }
-
-                if (installDir is null)
-                {
-                    LogSteamInstallDirectoryNotFound(name, appId);
-                    continue;
-                }
-
-                if (GameScanHelper.NonGame(name)) continue;
-                if (GameScanHelper.NonGame(installDir)) continue;
-
-                var rootPath = Path.Combine(steamapps, "common", installDir);
-
-                if (!Directory.Exists(rootPath))
-                {
-                    LogSteamRootPathNotFound(rootPath, name, appId);
-                    continue;
-                }
-
-                games.AddRange(GameExpander.ExpandCollection(
-                    new ScannedGame(name, rootPath, Game.Platform.Steam, appId)));
+                LogSteamAcfFilesParseFailure(acf, contentResult.Exception!);
+                skippedCount++;
+                continue;
             }
-            catch (Exception ex)
+
+            var content = contentResult.Value!;
+
+            var name = GameScanHelper.ExtractVdfValue(content, "name");
+            var installDir = GameScanHelper.ExtractVdfValue(content, "installdir");
+
+            if (name is null)
             {
-                LogSteamAcfFilesParseFailure(acf, ex);
+                LogSteamGameNameNotFound(appId, acf);
+                skippedCount++;
+                continue;
             }
+
+            if (installDir is null)
+            {
+                LogSteamInstallDirectoryNotFound(name, appId);
+                skippedCount++;
+                continue;
+            }
+
+            if (GameScanHelper.NonGame(name)) continue;
+            if (GameScanHelper.NonGame(installDir)) continue;
+
+            var rootPath = Path.Combine(steamapps, CommonFolderName, installDir);
+            var rootPresence = GameScanHelper.GetPathAvailability(rootPath).Presence;
+
+            if (rootPresence is SourcePresence.NotFound)
+            {
+                LogSteamRootPathNotFound(rootPath, name, appId);
+                continue;
+            }
+
+            if (rootPresence is SourcePresence.AccessDenied)
+            {
+                skippedCount++;
+                continue;
+            }
+
+            games.AddRange(GameExpander.ExpandCollection(
+                new ScannedGame(name, rootPath, Game.Platform.Steam, appId)));
         }
 
-        return games;
+        if (skippedCount > 0)
+            return Result<ImmutableArray<ScannedGame>>.Partial([.. games],
+                warningType: WarningType.GameScanEntriesSkipped);
+
+        return Result<ImmutableArray<ScannedGame>>.Success([.. games]);
     }
 
     private Result<List<string>> GetSteamLibraries(string path)
     {
-        var libraries = new List<string>();
-        var vdfPath = Path.Combine(path, "steamapps", "libraryfolders.vdf");
-        if (!File.Exists(vdfPath)) return Result<List<string>>.Success([]);
-
-
-        string content;
-
-        try
-        {
-            content = File.ReadAllText(vdfPath);
-        }
-        catch (Exception ex)
-        {
-            //Unsure about this
-            LogSteamLibraryFolderVdfReadFailure(vdfPath, ex);
-            return Result<List<string>>.Error("Failed to read Steam's libraryfolders.vdf",
-                ErrorType.FileSystemError, ex);
-        }
+        List<string> libraries = [];
+        var vdfPath = Path.Combine(path, SteamAppsFolderName, LibraryFoldersFileName);
+        var contentResult = GameScanHelper.ReadAllText(vdfPath);
+        if (contentResult.ErrorType is ErrorType.FileNotFound)
+            return Result<List<string>>.Success([path]);
+        if (!contentResult.IsSuccess)
+            return Result<List<string>>.Error(contentResult.Message, contentResult.ErrorType, contentResult.Exception);
+        var content = contentResult.Value!;
 
         foreach (Match match in RegexHelper.SteamLibraryRegex.Matches(content))
         {
             var libraryPath = GameScanHelper.NormalizePath(match.Groups[1].Value.Replace(@"\\", @"\"));
 
-            if (Directory.Exists(libraryPath) && !libraries.Contains(libraryPath))
+            if (libraryPath is not null && !libraries.Contains(libraryPath))
                 libraries.Add(libraryPath);
         }
 

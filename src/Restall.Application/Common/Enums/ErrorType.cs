@@ -29,5 +29,8 @@ public enum ErrorType
 
     //JSON
     JsonParseFailure,
-    JsonArrayNotFound
+    JsonArrayNotFound,
+
+    // Registry
+    RegistryReadFailure
 }

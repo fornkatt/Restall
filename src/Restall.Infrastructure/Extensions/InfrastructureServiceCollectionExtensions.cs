@@ -4,6 +4,8 @@
 using Microsoft.Extensions.DependencyInjection;
 using Restall.Application.Interfaces.Driven;
 using Restall.Application.Services;
+using Restall.Infrastructure.DTOs;
+using Restall.Infrastructure.Interfaces;
 using Restall.Infrastructure.Scanners;
 using Restall.Infrastructure.Services;
 using Restall.Infrastructure.Startup;
@@ -67,6 +69,8 @@ public static class InfrastructureServiceCollectionExtensions
 
     private static IServiceCollection AddPlatformScanners(this IServiceCollection services) =>
         services
+            .AddSingleton(HostFolders.FromEnvironment())
+            .AddSingleton(CreateRegistryReader())
             .AddSingleton<ICustomGameFolderStore>(sp =>
                 new JsonCustomGameFolderStore(sp.GetRequiredService<IPathService>().GetCustomGameFoldersFilePath()))
             .AddSingleton<ICustomGameFolderProvider>(sp => sp.GetRequiredService<ICustomGameFolderStore>())
@@ -99,6 +103,11 @@ public static class InfrastructureServiceCollectionExtensions
         client.DefaultRequestHeaders.UserAgent.ParseAdd("Restall");
         client.Timeout = s_requestTimeout;
     }
+
+    private static IRegistryReader CreateRegistryReader() =>
+        OperatingSystem.IsWindows()
+            ? new WindowsRegistryReader()
+            : new EmptyRegistryReader();
 
     private static HttpMessageHandler CreateDecompressingHandler() =>
         OperatingSystem.IsWindows()
