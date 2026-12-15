@@ -7,7 +7,6 @@ using Restall.Application.Common.Enums;
 using Restall.Application.DTOs;
 using Restall.Application.DTOs.RenoDXDTOs;
 using Restall.Application.DTOs.Responses;
-using Restall.Application.Helpers;
 using Restall.Application.Interfaces.Driven;
 using Restall.Application.Interfaces.Driving;
 using Restall.Application.Services;
@@ -23,13 +22,13 @@ public sealed partial class FullLibraryRefreshUseCase : IFullLibraryRefreshUseCa
     private readonly IGameDetectionService _gameDetectionService;
     private readonly IGameArtworkService _gameArtworkService;
     private readonly IModDetectionService _modDetectionService;
-    private readonly IGameExecutableReader _gameExecutableReader;
     private readonly IVersionCatalog _versionCatalog;
     private readonly IParseService _parseService;
     private readonly IRenoDXModSourceService _renoDXModSourceService;
     private readonly RenoDXModDatabaseBuilder _renoDXModDatabaseBuilder;
     private readonly RenoDXCatalog _renoDXCatalog;
     private readonly GameEntryAssembler _gameEntryAssembler;
+    private readonly GameExecutableInspector _gameExecutableInspector;
 
     private static readonly ParallelOptions s_artworkParallelOptions = new() { MaxDegreeOfParallelism = 4 };
 
@@ -39,26 +38,26 @@ public sealed partial class FullLibraryRefreshUseCase : IFullLibraryRefreshUseCa
         IGameDetectionService gameDetectionService,
         IGameArtworkService gameArtworkService,
         IModDetectionService modDetectionService,
-        IGameExecutableReader gameExecutableReader,
         IVersionCatalog versionCatalog,
         IParseService parseService,
         IRenoDXModSourceService renoDXModSourceService,
         RenoDXModDatabaseBuilder renoDXModDatabaseBuilder,
         RenoDXCatalog renoDXCatalog,
-        GameEntryAssembler gameEntryAssembler
+        GameEntryAssembler gameEntryAssembler,
+        GameExecutableInspector gameExecutableInspector
     )
     {
         _logger = logger;
         _gameDetectionService = gameDetectionService;
         _gameArtworkService = gameArtworkService;
         _modDetectionService = modDetectionService;
-        _gameExecutableReader = gameExecutableReader;
         _versionCatalog = versionCatalog;
         _parseService = parseService;
         _renoDXModSourceService = renoDXModSourceService;
         _renoDXModDatabaseBuilder = renoDXModDatabaseBuilder;
         _renoDXCatalog = renoDXCatalog;
         _gameEntryAssembler = gameEntryAssembler;
+        _gameExecutableInspector = gameExecutableInspector;
     }
 
     public async Task<RefreshLibraryResponse> ExecuteAsync(
@@ -204,18 +203,14 @@ public sealed partial class FullLibraryRefreshUseCase : IFullLibraryRefreshUseCa
             game.ReShade = reShade.Value?.FirstOrDefault();
             game.RenoDX = renoDX.Value?.FirstOrDefault();
 
-            var gameExecutables = _gameExecutableReader.ReadGameExecutables(game.ExecutablePath!);
+            var executableFindings = _gameExecutableInspector.Inspect(game.ExecutablePath!);
 
-            game.DetectedArchitecture = gameExecutables.IsSuccess
-                ? GameArchitectureResolver.Resolve(gameExecutables.Value)
-                : null;
+            game.DetectedArchitecture = executableFindings.DetectedArchitecture;
 
             if (game.DetectedArchitecture != null)
                 LogGameArchitectureDetected(game.Name!, game.DetectedArchitecture.Value);
 
-            game.DetectedGraphicsApiFamily = gameExecutables.IsSuccess
-                ? GameGraphicsApiFamilyResolver.Resolve(gameExecutables.Value)
-                : null;
+            game.DetectedGraphicsApiFamily = executableFindings.DetectedGraphicsApiFamily;
 
             if (game.DetectedGraphicsApiFamily != null)
                 LogGameGraphicsApiFamilyDetected(game.Name!, game.DetectedGraphicsApiFamily.Value);

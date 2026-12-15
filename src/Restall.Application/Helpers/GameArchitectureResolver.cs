@@ -18,8 +18,6 @@ internal static class GameArchitectureResolver
 
         foreach (var executable in executables)
         {
-            if (GameExecutableFilter.NonGameExecutable(executable))
-                continue;
             if (sharedArchitecture is not null && sharedArchitecture != executable.Architecture)
                 return null;
 
@@ -36,7 +34,7 @@ internal static class GameArchitectureResolver
 
         foreach (var executable in executables)
         {
-            if (GameExecutableFilter.NonGameExecutable(executable) || !executable.ImportsGraphicsLibrary)
+            if (!executable.ImportsGraphicsLibrary)
                 continue;
             if (sharedArchitecture is not null && sharedArchitecture != executable.Architecture)
                 return null;

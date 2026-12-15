@@ -24,5 +24,6 @@ public static class ApplicationServiceCollectionExtensions
             .AddSingleton<IOpenWebLinkUseCase, OpenWebLinkUseCase>()
             .AddSingleton<RenoDXModDatabaseBuilder>()
             .AddSingleton<RenoDXCatalog>()
-            .AddSingleton<GameEntryAssembler>();
+            .AddSingleton<GameEntryAssembler>()
+            .AddSingleton<GameExecutableInspector>();
 }

@@ -21,4 +21,16 @@ internal sealed partial class GameExecutableReader
                   "\"{ImportedGraphicsLibraries}\"")]
     private partial void LogGameExecutableRead(string filename, Architecture architecture,
         string importedGraphicsLibraries);
+
+    [LoggerMessage(EventId = 2252, Level = LogLevel.Warning,
+        Message = "Failed to read the graphics library names in the exe file \"{FilePath}\"")]
+    private partial void LogGraphicsLibraryNamesReadFailure(string filePath, Exception ex);
+
+    /// <summary>
+    /// Must be guarded at the call site with ILogger.IsEnabled(LogLevel.Debug)
+    /// </summary>
+    [LoggerMessage(EventId = 2253, Level = LogLevel.Debug, SkipEnabledCheck = true,
+        Message = "Searched the whole exe file \"{Filename}\" for graphics library names. Found: " +
+                  "\"{NamedGraphicsLibraries}\"")]
+    private partial void LogGraphicsLibrariesNamedInFile(string filename, string namedGraphicsLibraries);
 }

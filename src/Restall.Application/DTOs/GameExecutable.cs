@@ -10,7 +10,8 @@ namespace Restall.Application.DTOs;
 public sealed record GameExecutable(
     string Filename,
     Architecture Architecture,
-    ImmutableArray<GraphicsLibrary> ImportedGraphicsLibraries)
+    ImmutableArray<GraphicsLibrary> ImportedGraphicsLibraries,
+    ImmutableArray<GraphicsLibrary> GraphicsLibrariesNamedInFile)
 {
     public bool ImportsGraphicsLibrary => !ImportedGraphicsLibraries.IsEmpty;
 }

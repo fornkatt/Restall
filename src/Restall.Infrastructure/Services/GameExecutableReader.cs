@@ -17,6 +17,8 @@ namespace Restall.Infrastructure.Services;
 
 internal sealed partial class GameExecutableReader : IGameExecutableReader
 {
+    internal const int FileChunkSize = 64 * 1024;
+
     private const int MaxImportedLibraries = 512;
     private const int ImportEntrySize = 20;
     private const int ImportEntryNameAddressOffset = 12;
@@ -24,8 +26,19 @@ internal sealed partial class GameExecutableReader : IGameExecutableReader
     private const int DelayLoadEntrySize = 32;
     private const int DelayLoadEntryNameAddressOffset = 4;
     private const int DelayLoadEntryUsesRelativeAddresses = 1;
+    private const int LowerCaseOffset = 'a' - 'A';
 
     private static readonly EnumerationOptions s_anyCasing = new() { MatchCasing = MatchCasing.CaseInsensitive };
+
+    private static readonly ImmutableArray<SearchedLibrary> s_searchedLibraries =
+    [
+        .. GraphicsLibrary.All.Select(graphicsLibrary => new SearchedLibrary(graphicsLibrary,
+            Encoding.ASCII.GetBytes(graphicsLibrary.Filename.ToLowerInvariant()),
+            Encoding.Unicode.GetBytes(graphicsLibrary.Filename.ToLowerInvariant())))
+    ];
+
+    private static readonly int s_longestSearchedNameLength =
+        s_searchedLibraries.Max(searchedLibrary => searchedLibrary.Utf16Name.Length);
 
     private readonly ILogger<GameExecutableReader> _logger;
 
@@ -75,6 +88,42 @@ internal sealed partial class GameExecutableReader : IGameExecutableReader
         return Result<ImmutableArray<GameExecutable>>.Success(gameExecutables.DrainToImmutable());
     }
 
+
+    public Result<ImmutableArray<GraphicsLibrary>> ReadGraphicsLibrariesNamedInFile(string executableDirectory,
+        string executableFilename)
+    {
+        var filePath = Path.Combine(executableDirectory, executableFilename);
+
+        try
+        {
+            using var stream = new FileStream(filePath, FileMode.Open, FileAccess.Read,
+                FileShare.ReadWrite | FileShare.Delete, bufferSize: 0, FileOptions.SequentialScan);
+
+            var namedLibraries = SearchFileForGraphicsLibraryNames(stream);
+
+            if (_logger.IsEnabled(LogLevel.Debug))
+            {
+                var libraryNames = namedLibraries.Select(l => l.Filename);
+
+                LogGraphicsLibrariesNamedInFile(executableFilename, string.Join(", ", libraryNames));
+            }
+
+            return Result<ImmutableArray<GraphicsLibrary>>.Success(namedLibraries);
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            LogGraphicsLibraryNamesReadFailure(filePath, ex);
+
+            return Result<ImmutableArray<GraphicsLibrary>>.Error(errorType: ErrorType.PermissionDenied, exception: ex);
+        }
+        catch (IOException ex)
+        {
+            LogGraphicsLibraryNamesReadFailure(filePath, ex);
+
+            return Result<ImmutableArray<GraphicsLibrary>>.Error(errorType: ErrorType.FileSystemError, exception: ex);
+        }
+    }
+
     private static GameExecutable? ReadGameExecutable(string filePath)
     {
         using var stream = new FileStream(filePath, FileMode.Open, FileAccess.Read,
@@ -97,9 +146,9 @@ internal sealed partial class GameExecutableReader : IGameExecutableReader
         return headers.CoffHeader.Machine switch
         {
             Machine.I386 => new GameExecutable(Path.GetFileName(filePath), Architecture.X32,
-                ReadImportedGraphicsLibraries(stream, headers)),
+                ReadImportedGraphicsLibraries(stream, headers), []),
             Machine.Amd64 => new GameExecutable(Path.GetFileName(filePath), Architecture.X64,
-                ReadImportedGraphicsLibraries(stream, headers)),
+                ReadImportedGraphicsLibraries(stream, headers), []),
             _ => null
         };
     }
@@ -196,6 +245,52 @@ internal sealed partial class GameExecutableReader : IGameExecutableReader
         }
     }
 
+    private static ImmutableArray<GraphicsLibrary> SearchFileForGraphicsLibraryNames(FileStream stream)
+    {
+        var namedLibraries = ImmutableArray.CreateBuilder<GraphicsLibrary>();
+        var maxCarriedLength = s_longestSearchedNameLength - 1;
+        var buffer = new byte[maxCarriedLength + FileChunkSize];
+        var carriedLength = 0;
+
+        while (true)
+        {
+            var bytesRead = stream.Read(buffer, carriedLength, FileChunkSize);
+
+            if (bytesRead == 0)
+                return namedLibraries.DrainToImmutable();
+
+            var chunk = buffer.AsSpan(0, carriedLength + bytesRead);
+
+            LowerAsciiLetters(chunk[carriedLength..]);
+            AddGraphicsLibrariesNamedInChunk(namedLibraries, chunk);
+
+            carriedLength = Math.Min(maxCarriedLength, chunk.Length);
+            chunk[^carriedLength..].CopyTo(buffer);
+        }
+    }
+
+    private static void LowerAsciiLetters(Span<byte> bytes)
+    {
+        for (var index = 0; index < bytes.Length; index++)
+        {
+            if (bytes[index] is >= (byte)'A' and <= (byte)'Z')
+                bytes[index] += LowerCaseOffset;
+        }
+    }
+
+    private static void AddGraphicsLibrariesNamedInChunk(ImmutableArray<GraphicsLibrary>.Builder namedLibraries,
+        ReadOnlySpan<byte> lowerCaseChunk)
+    {
+        foreach (var searchedLibrary in s_searchedLibraries)
+        {
+            if (namedLibraries.Contains(searchedLibrary.Library))
+                continue;
+            if (lowerCaseChunk.IndexOf(searchedLibrary.AsciiName) >= 0
+                || lowerCaseChunk.IndexOf(searchedLibrary.Utf16Name) >= 0)
+                namedLibraries.Add(searchedLibrary.Library);
+        }
+    }
+
     private static bool TryGetFileOffset(PEHeaders headers, int address, out long fileOffset)
     {
         fileOffset = 0;
@@ -211,4 +306,6 @@ internal sealed partial class GameExecutableReader : IGameExecutableReader
 
         return true;
     }
+
+    private sealed record SearchedLibrary(GraphicsLibrary Library, byte[] AsciiName, byte[] Utf16Name);
 }

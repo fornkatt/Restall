@@ -50,6 +50,22 @@ public sealed class GameExecutableReaderTests : IDisposable
         Assert.Equal(expected, gameExecutable.ImportedGraphicsLibraries);
     }
 
+    [Fact]
+    public void ReadGraphicsLibrariesNamedInFile_NameAcrossChunkBoundary_ReturnsLibrary()
+    {
+        const int bytesBeforeBoundary = 4;
+        var fileBytes = new byte[2 * GameExecutableReader.FileChunkSize];
+        Encoding.ASCII.GetBytes("d3d12.dll")
+            .CopyTo(fileBytes, GameExecutableReader.FileChunkSize - bytesBeforeBoundary);
+        File.WriteAllBytes(Path.Combine(_root, "Game.exe"), fileBytes);
+        var sut = new GameExecutableReader(NullLogger<GameExecutableReader>.Instance);
+
+        var actual = sut.ReadGraphicsLibrariesNamedInFile(_root, "Game.exe");
+
+        var graphicsLibrary = Assert.Single(actual.Value);
+        Assert.Equal(new GraphicsLibrary("d3d12.dll", GraphicsApiFamily.Dxgi), graphicsLibrary);
+    }
+
     private static byte[] CreateNative32BitExecutableImporting(string libraryName,
         string? delayLoadedLibraryName = null)
     {

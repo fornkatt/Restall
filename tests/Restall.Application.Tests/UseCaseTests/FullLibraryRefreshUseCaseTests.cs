@@ -42,6 +42,8 @@ public class FullLibraryRefreshUseCaseTests
 
     private static readonly GraphicsLibrary s_d3d11Library = new("d3d11.dll", GraphicsApiFamily.Dxgi);
 
+    private static readonly GraphicsLibrary s_d3d12Library = new("d3d12.dll", GraphicsApiFamily.Dxgi);
+
     [Fact]
     public async Task ExecuteAsync_AllFetchesSucceed_ReturnsEntryBuiltFromFetchedModList()
     {
@@ -132,8 +134,8 @@ public class FullLibraryRefreshUseCaseTests
         _renoDXModSourceService.ReturnGameMods(
             [s_testGameMod with { SnapshotUrl = "https://restalltests.com/renodx-testgame.addon64" }]);
         _gameExecutableReader.ReturnGameExecutables(
-            new GameExecutable("TestGame.exe", Architecture.X32, [s_d3d11Library]),
-            new GameExecutable("padconfig.exe", Architecture.X64, []));
+            new GameExecutable("TestGame.exe", Architecture.X32, [s_d3d11Library], []),
+            new GameExecutable("padconfig.exe", Architecture.X64, [], []));
         var sut = CreateUseCase();
 
         var actual = await sut.ExecuteAsync();
@@ -149,8 +151,8 @@ public class FullLibraryRefreshUseCaseTests
         _renoDXModSourceService.ReturnGameMods(
             [s_testGameMod with { SnapshotUrl32 = "https://restalltests.com/renodx-testgame.addon32" }]);
         _gameExecutableReader.ReturnGameExecutables(
-            new GameExecutable("TestGame.exe", Architecture.X64, [s_d3d11Library]),
-            new GameExecutable("TestGame32.exe", Architecture.X32, [s_d3d11Library]));
+            new GameExecutable("TestGame.exe", Architecture.X64, [s_d3d11Library], []),
+            new GameExecutable("TestGame32.exe", Architecture.X32, [s_d3d11Library], []));
         var sut = CreateUseCase();
 
         var actual = await sut.ExecuteAsync();
@@ -164,7 +166,8 @@ public class FullLibraryRefreshUseCaseTests
     {
         ArrangeSuccessfulRefresh();
         _gameExecutableReader.ReturnGameExecutables(
-            new GameExecutable("TestGame.exe", Architecture.X32, [s_d3d9Library]));
+            new GameExecutable("TestGame.exe", Architecture.X32, [s_d3d9Library], []));
+        _gameExecutableReader.ReturnGraphicsLibrariesNamedInFile(s_d3d9Library);
         var sut = CreateUseCase();
 
         var actual = await sut.ExecuteAsync();
@@ -174,12 +177,42 @@ public class FullLibraryRefreshUseCaseTests
     }
 
     [Fact]
+    public async Task ExecuteAsync_D3D9ExeNamesD3D12InFile_ReturnsNothingAsDetectedGraphicsApiFamily()
+    {
+        ArrangeSuccessfulRefresh();
+        _gameExecutableReader.ReturnGameExecutables(
+            new GameExecutable("TestGame.exe", Architecture.X64, [s_d3d9Library], []));
+        _gameExecutableReader.ReturnGraphicsLibrariesNamedInFile(s_d3d9Library, s_d3d12Library);
+        var sut = CreateUseCase();
+
+        var actual = await sut.ExecuteAsync();
+
+        var entry = Assert.Single(actual.GameEntries);
+        Assert.Null(entry.Game.DetectedGraphicsApiFamily);
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_D3D9ExeFileCannotBeRead_ReturnsNothingAsDetectedGraphicsApiFamily()
+    {
+        ArrangeSuccessfulRefresh();
+        _gameExecutableReader.ReturnGameExecutables(
+            new GameExecutable("TestGame.exe", Architecture.X32, [s_d3d9Library], []));
+        _gameExecutableReader.ReturnGraphicsLibrariesNamedInFileFailure();
+        var sut = CreateUseCase();
+
+        var actual = await sut.ExecuteAsync();
+
+        var entry = Assert.Single(actual.GameEntries);
+        Assert.Null(entry.Game.DetectedGraphicsApiFamily);
+    }
+
+    [Fact]
     public async Task ExecuteAsync_D3D9ExeBesideExeWithoutGraphicsImport_ReturnsNothingAsDetectedGraphicsApiFamily()
     {
         ArrangeSuccessfulRefresh();
         _gameExecutableReader.ReturnGameExecutables(
-            new GameExecutable("TestGame.exe", Architecture.X64, [s_d3d9Library]),
-            new GameExecutable("PlayTestGame.exe", Architecture.X64, []));
+            new GameExecutable("TestGame.exe", Architecture.X64, [s_d3d9Library], []),
+            new GameExecutable("PlayTestGame.exe", Architecture.X64, [], []));
         var sut = CreateUseCase();
 
         var actual = await sut.ExecuteAsync();
@@ -210,12 +243,12 @@ public class FullLibraryRefreshUseCaseTests
             _gameDetectionService,
             new FakeGameArtworkService(),
             new FakeModDetectionService(),
-            _gameExecutableReader,
             new FakeVersionCatalog(),
             _parseService,
             _renoDXModSourceService,
             new RenoDXModDatabaseBuilder(NullLogger<RenoDXModDatabaseBuilder>.Instance),
             _renoDXCatalog,
             new GameEntryAssembler(NullLogger<GameEntryAssembler>.Instance, _renoDXCatalog,
-                new FakeUpdateCheckService()));
+                new FakeUpdateCheckService()),
+            new GameExecutableInspector(_gameExecutableReader));
 }
