@@ -102,6 +102,7 @@ public sealed partial class ReShadeInstallDialogViewModel : ObservableObject
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Is64BitSelected))]
+    [NotifyPropertyChangedFor(nameof(SelectedFilename))]
     public partial bool Is32BitSelected { get; set; }
 
     public bool Is64BitSelected
@@ -110,7 +111,7 @@ public sealed partial class ReShadeInstallDialogViewModel : ObservableObject
         set => Is32BitSelected = !value;
     }
 
-    public string? SelectedFilename => SelectedFilenameOption?.Filename;
+    public string? SelectedFilename => SelectedFilenameOption?.GetFilename(SelectedArchitecture);
 
     public string? SelectedFilenameNotice => SelectedFilenameOption?.Notice;
 
@@ -121,12 +122,16 @@ public sealed partial class ReShadeInstallDialogViewModel : ObservableObject
 
     private ReShadeFilenameOption? SelectedFilenameOption => SelectedApiOption ?? SelectedAdvancedOption;
 
+    private Architecture SelectedArchitecture => Is32BitSelected
+        ? Architecture.X32
+        : Architecture.X64;
+
     public ReShadeInstallSelectionDto? BuildResult() =>
         CanConfirm
             ? new ReShadeInstallSelectionDto(
                 SelectedVersion!,
-                SelectedFilenameOption!.Filename,
-                Is32BitSelected ? Architecture.X32 : Architecture.X64
+                SelectedFilename!,
+                SelectedArchitecture
             )
             : null;
 

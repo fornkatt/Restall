@@ -10,8 +10,9 @@ namespace Restall.Application.DTOs.ReShadeDTOs;
 
 public sealed record ReShadeFilenameOption(
     string Label,
-    string Filename,
-    string? Notice = null)
+    string Filename64Bit,
+    string Filename32Bit,
+    string? Notice)
 {
     private const string OpenGLLinuxNotice = "On Linux, add WINEDLLOVERRIDES=\"opengl32=n,b\" to the launch options " +
                                              "(add \"%command%\" to the end for Steam), or ReShade will not load.";
@@ -25,22 +26,35 @@ public sealed record ReShadeFilenameOption(
 
     public static readonly ImmutableArray<ReShadeFilenameOption> AdvancedOptions =
     [
-        new("DirectX 12 only", ReShade.D3D12Filename),
-        new("DirectX 11 only", ReShade.D3D11Filename),
-        new("DirectX 10 only", ReShade.D3D10Filename),
-        new("External loader, 64-bit", ReShade.GetOriginalFilename(Architecture.X64)),
-        new("External loader, 32-bit", ReShade.GetOriginalFilename(Architecture.X32)),
-        new("ASI loader, 64-bit", ReShade.GetAsiFilename(Architecture.X64)),
-        new("ASI loader, 32-bit", ReShade.GetAsiFilename(Architecture.X32))
+        CreateSameFilenameOption("DirectX 12 only", ReShade.D3D12Filename, null),
+        CreateSameFilenameOption("DirectX 11 only", ReShade.D3D11Filename, null),
+        CreateSameFilenameOption("DirectX 10 only", ReShade.D3D10Filename, null),
+        new("External loader",
+            ReShade.GetOriginalFilename(Architecture.X64),
+            ReShade.GetOriginalFilename(Architecture.X32),
+            null),
+        new("ASI loader", ReShade.GetAsiFilename(Architecture.X64),
+            ReShade.GetAsiFilename(Architecture.X32),
+            null)
     ];
+
+    public string GetFilename(Architecture architecture) => architecture switch
+    {
+        Architecture.X64 => Filename64Bit,
+        Architecture.X32 => Filename32Bit,
+        _ => throw new UnreachableException($"No ReShade filename for architecture \"{architecture}\"")
+    };
 
     private static ReShadeFilenameOption CreateApiOption(string label, GraphicsApiFamily apiFamily, string? notice)
     {
         var filename = ReShade.GetProxyFilename(apiFamily) ?? throw new UnreachableException($"ReShade has no " +
             $"filename for graphics API family \"{apiFamily}\"");
 
-        return new ReShadeFilenameOption(label, filename, notice);
+        return CreateSameFilenameOption(label, filename, notice);
     }
+
+    private static ReShadeFilenameOption CreateSameFilenameOption(string label, string filename, string? notice) =>
+        new(label, filename, filename, notice);
 
     private static string? GetOpenGLNotice() =>
         OperatingSystem.IsLinux()

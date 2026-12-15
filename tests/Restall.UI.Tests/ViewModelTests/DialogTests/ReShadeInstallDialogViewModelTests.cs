@@ -30,4 +30,18 @@ public sealed class ReShadeInstallDialogViewModelTests
 
         Assert.Equal(Architecture.X64, actual?.Architecture);
     }
+
+
+    [Fact]
+    public void BuildResult_UserSelects32BitWithExternalLoaderRow_ReturnsReShade32DllWithX32()
+    {
+        var sut = new ReShadeInstallDialogViewModel(["6.5.0"], Architecture.X64, "Test hint");
+        sut.SelectedAdvancedOption = sut.AdvancedOptions.Single(option => option.Filename64Bit == "ReShade64.dll");
+        sut.Is32BitSelected = true;
+
+        var actual = sut.BuildResult();
+
+        Assert.Equal("ReShade32.dll", actual?.Filename);
+        Assert.Equal(Architecture.X32, actual?.Architecture);
+    }
 }
