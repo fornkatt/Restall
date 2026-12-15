@@ -1,6 +1,7 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="clr-namespace:Restall.UI.ViewModels.Dialogs"
+        xmlns:dto="clr-namespace:Restall.Application.DTOs.ReShadeDTOs;assembly=Restall.Application"
         x:Class="Restall.UI.Views.Dialogs.ReShadeInstallDialog"
         x:DataType="vm:ReShadeInstallDialogViewModel"
         Title="Install ReShade"
@@ -12,6 +13,26 @@
         Background="Transparent"
         TransparencyLevelHint="Transparent">
 
+    <Window.Resources>
+        <DataTemplate x:Key="FilenameOptionTemplate" x:DataType="dto:ReShadeFilenameOption">
+            <Grid ColumnDefinitions="*, Auto">
+                <RadioButton Grid.Column="0"
+                             Content="{Binding Label}"
+                             FontWeight="SemiBold"
+                             IsChecked="{Binding $parent[ListBoxItem].IsSelected}"
+                             IsHitTestVisible="False"
+                             Margin="4, 2" />
+                <TextBlock Grid.Column="1"
+                           Text="{Binding Filename}"
+                           FontSize="11"
+                           Opacity="0.7"
+                           VerticalAlignment="Center"
+                           Margin="8, 0"
+                           Foreground="{DynamicResource GameCardText}" />
+            </Grid>
+        </DataTemplate>
+    </Window.Resources>
+
     <Border Background="{DynamicResource AppBackground}"
             CornerRadius="10"
             BorderBrush="{DynamicResource DialogBorder}"
@@ -20,6 +41,7 @@
             <Style Selector="ListBoxItem">
                 <Setter Property="Padding" Value="0" />
                 <Setter Property="Background" Value="Transparent" />
+                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
             </Style>
             <Style Selector="ListBoxItem:selected /template/ ContentPresenter">
                 <Setter Property="Background" Value="Transparent" />
@@ -96,7 +118,7 @@
                 <Expander.Header>
                     <Grid ColumnDefinitions="Auto, *">
                         <TextBlock Grid.Column="0"
-                                   Text="Filename"
+                                   Text="Graphics API"
                                    FontSize="14"
                                    VerticalAlignment="Center"
                                    HorizontalAlignment="Left"
@@ -110,60 +132,39 @@
                                    Text="{Binding SelectedFilename}" />
                     </Grid>
                 </Expander.Header>
-                <ListBox ItemsSource="{Binding FileNameOptions}"
-                         SelectedItem="{Binding SelectedFilenameOption}"
-                         SelectionMode="Single"
-                         Background="Transparent"
-                         BorderThickness="0">
-                    <ListBox.ItemTemplate>
-                        <DataTemplate>
-                            <RadioButton Content="{Binding Display}"
-                                         IsChecked="{Binding $parent[ListBoxItem].IsSelected}"
-                                         IsHitTestVisible="False"
-                                         Margin="4, 2" />
-                        </DataTemplate>
-                    </ListBox.ItemTemplate>
-                </ListBox>
+                <StackPanel>
+                    <ListBox ItemsSource="{Binding ApiOptions}"
+                             SelectedItem="{Binding SelectedApiOption}"
+                             ItemTemplate="{StaticResource FilenameOptionTemplate}"
+                             SelectionMode="Single"
+                             Background="Transparent"
+                             BorderThickness="0" />
+                    <Border Height="1"
+                            Margin="8, 6"
+                            Background="{DynamicResource DialogBorder}" />
+                    <TextBlock Text="Advanced"
+                               FontSize="12"
+                               Opacity="0.7"
+                               Margin="8, 0, 8, 2"
+                               Foreground="{DynamicResource GameCardText}" />
+                    <ListBox ItemsSource="{Binding AdvancedOptions}"
+                             SelectedItem="{Binding SelectedAdvancedOption}"
+                             ItemTemplate="{StaticResource FilenameOptionTemplate}"
+                             SelectionMode="Single"
+                             Background="Transparent"
+                             BorderThickness="0" />
+                </StackPanel>
             </Expander>
-
-            <Expander Grid.Column="0" Grid.Row="2"
-                      Grid.ColumnSpan="2"
-                      IsExpanded="{Binding IsExtensionExpanded, Mode=TwoWay}"
-                      HorizontalAlignment="Stretch"
-                      MinHeight="5"
-                      CornerRadius="0">
-                <Expander.Header>
-                    <Grid ColumnDefinitions="Auto, *">
-                        <TextBlock Grid.Column="0"
-                                   Text="Extension"
-                                   FontSize="14"
-                                   VerticalAlignment="Center"
-                                   HorizontalAlignment="Left"
-                                   Margin="5"
-                                   Foreground="{DynamicResource GameCardText}"
-                                   FontWeight="Bold" />
-                        <TextBlock Grid.Column="1"
-                                   FontSize="12"
-                                   VerticalAlignment="Center"
-                                   HorizontalAlignment="Right"
-                                   Text="{Binding SelectedExtension}" />
-                    </Grid>
-                </Expander.Header>
-                <ListBox ItemsSource="{Binding ExtensionOptions}"
-                         SelectedItem="{Binding SelectedExtensionOption}"
-                         SelectionMode="Single"
-                         Background="Transparent"
-                         BorderThickness="0">
-                    <ListBox.ItemTemplate>
-                        <DataTemplate>
-                            <RadioButton Content="{Binding Display}"
-                                         IsChecked="{Binding $parent[ListBoxItem].IsSelected}"
-                                         IsHitTestVisible="False"
-                                         Margin="4, 2" />
-                        </DataTemplate>
-                    </ListBox.ItemTemplate>
-                </ListBox>
-            </Expander>
+            <SelectableTextBlock Grid.Row="2"
+                       Grid.Column="0"
+                       Grid.ColumnSpan="2"
+                       Text="{Binding SelectedFilenameNotice}"
+                       IsVisible="{Binding SelectedFilenameNotice, Converter={x:Static ObjectConverters.IsNotNull}}"
+                       FontSize="11"
+                       TextWrapping="Wrap"
+                       Margin="16, 0, 16, 4"
+                       Padding="6"
+                       Foreground="{DynamicResource GameCardText}" />
             <StackPanel Grid.Row="3"
                         Grid.Column="0"
                         Grid.ColumnSpan="2"
@@ -222,5 +223,4 @@
                     Foreground="{DynamicResource ModCardButtonText}" />
         </Grid>
     </Border>
-
 </Window>

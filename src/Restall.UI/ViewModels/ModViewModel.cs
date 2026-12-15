@@ -239,7 +239,7 @@ public sealed partial class ModViewModel : ViewModelBase
             SelectedReShadeBranch,
             selection.Architecture,
             selection.Version,
-            ReShade.GetFileName(selection.Filename, selection.FileExtension)
+            selection.Filename
         );
 
         await ExecuteReShadeActionAsync(p => _modManagementFacade.InstallOrUpdateReShadeAsync(request, p));
