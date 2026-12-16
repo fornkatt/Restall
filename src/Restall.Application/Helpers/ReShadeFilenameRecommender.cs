@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Johan Lager & Kristofer Sell & Filip Klaic
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+using Restall.Application.DTOs;
 using Restall.Application.DTOs.ReShadeDTOs;
 using Restall.Domain.Common.Enums;
 using Restall.Domain.Entities;
@@ -22,22 +23,22 @@ internal static class ReShadeFilenameRecommender
                                         $"{ReShade.D3D9Filename}.";
 
     internal static ReShadeFilenameRecommendation Recommend(ReShade? installedReShade,
-        GraphicsApiFamily? detectedGraphicsApiFamily)
+        GraphicsApiFamily? detectedGraphicsApiFamily, WebLink? lookupLink)
     {
         if (installedReShade is not null)
             return new ReShadeFilenameRecommendation(GetInstalledOption(installedReShade),
-                GetInstalledHintText(installedReShade.SelectedFilename));
+                GetInstalledHintText(installedReShade.SelectedFilename), null);
 
         var defaultOption = GetApiOption(DefaultGraphicsApiFamily);
 
         return detectedGraphicsApiFamily switch
         {
-            null => new ReShadeFilenameRecommendation(defaultOption, GetNotDetectedHintText(defaultOption)),
+            null => new ReShadeFilenameRecommendation(defaultOption, GetNotDetectedHintText(defaultOption), lookupLink),
             GraphicsApiFamily.Dxgi or GraphicsApiFamily.D3D9 or GraphicsApiFamily.OpenGL =>
                 GetDetectedRecommendation(detectedGraphicsApiFamily.Value),
             GraphicsApiFamily.D3D8 => new ReShadeFilenameRecommendation(GetApiOption(GraphicsApiFamily.D3D9),
-                D3D8HintText),
-            GraphicsApiFamily.Vulkan => new ReShadeFilenameRecommendation(defaultOption, VulkanHintText),
+                D3D8HintText, null),
+            GraphicsApiFamily.Vulkan => new ReShadeFilenameRecommendation(defaultOption, VulkanHintText, null),
             _ => throw new UnreachableException($"No ReShade filename recommendation for graphics API family " +
                                                 $"\"{detectedGraphicsApiFamily}\"")
         };
@@ -47,7 +48,7 @@ internal static class ReShadeFilenameRecommender
     {
         var detectedOption = GetApiOption(detectedApiFamily);
 
-        return new ReShadeFilenameRecommendation(detectedOption, GetDetectedHintText(detectedOption));
+        return new ReShadeFilenameRecommendation(detectedOption, GetDetectedHintText(detectedOption), null);
     }
 
     private static ReShadeFilenameOption GetInstalledOption(ReShade installedReShade)

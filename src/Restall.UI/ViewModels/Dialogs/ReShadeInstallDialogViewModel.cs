@@ -4,27 +4,37 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Restall.Application.DTOs.ReShadeDTOs;
+using Restall.Application.Interfaces.Driving;
 using Restall.Domain.Common.Enums;
 using Restall.UI.DTOs;
 using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
+using System.Threading.Tasks;
 
 namespace Restall.UI.ViewModels.Dialogs;
 
 public sealed partial class ReShadeInstallDialogViewModel : ObservableObject
 {
+    private readonly IOpenWebLinkUseCase _openWebLinkUseCase;
+    private readonly Uri? _lookupLinkUrl;
+
     public ReShadeInstallDialogViewModel(
+        IOpenWebLinkUseCase openWebLinkUseCase,
         IReadOnlyList<string> availableVersions,
         Architecture recommendedArchitecture,
         string recommendedArchitectureHintText,
         ReShadeFilenameRecommendation filenameRecommendation
     )
     {
+        _openWebLinkUseCase = openWebLinkUseCase;
+        _lookupLinkUrl = filenameRecommendation.LookupLink?.Url;
+
         AvailableVersions = availableVersions;
         RecommendedArchitectureHintText = recommendedArchitectureHintText;
         RecommendedFilenameHintText = filenameRecommendation.HintText;
+        LookupLinkLabel = filenameRecommendation.LookupLink?.Label;
         ApiOptions = GetApiOptionsWith(filenameRecommendation.Option);
         SelectedVersion = availableVersions.FirstOrDefault();
 
@@ -44,6 +54,14 @@ public sealed partial class ReShadeInstallDialogViewModel : ObservableObject
     public string RecommendedArchitectureHintText { get; }
 
     public string RecommendedFilenameHintText { get; }
+
+    public string? LookupLinkLabel { get; }
+
+    public string? LookupLinkAddress => _lookupLinkUrl?.AbsoluteUri;
+
+    public bool HasLookupLink => _lookupLinkUrl is not null;
+
+    [ObservableProperty] public partial string? LookupLinkStatus { get; private set; }
 
     public IReadOnlyList<ReShadeFilenameOption> ApiOptions { get; }
 
@@ -166,4 +184,15 @@ public sealed partial class ReShadeInstallDialogViewModel : ObservableObject
 
     [RelayCommand]
     private void Cancel() => CloseRequested?.Invoke(this, EventArgs.Empty);
+
+    [RelayCommand]
+    private async Task OpenLookupLinkAsync()
+    {
+        if (_lookupLinkUrl is null)
+            return;
+
+        var response = await Task.Run(() => _openWebLinkUseCase.Execute(_lookupLinkUrl));
+
+        LookupLinkStatus = response.IsSuccess ? null : response.Message;
+    }
 }

@@ -5,4 +5,5 @@ namespace Restall.Application.DTOs.ReShadeDTOs;
 
 public sealed record ReShadeFilenameRecommendation(
     ReShadeFilenameOption Option,
-    string HintText);
+    string HintText,
+    WebLink? LookupLink);

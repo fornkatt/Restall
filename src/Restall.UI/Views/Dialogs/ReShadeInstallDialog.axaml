@@ -173,6 +173,19 @@
                            TextWrapping="Wrap"
                            Margin="16, 0, 16, 4"
                            Foreground="{DynamicResource GameCardText}" />
+                <HyperlinkButton Content="{Binding LookupLinkLabel}"
+                                 Command="{Binding OpenLookupLinkCommand}"
+                                 ToolTip.Tip="{Binding LookupLinkAddress}"
+                                 IsVisible="{Binding HasLookupLink}"
+                                 FontSize="11"
+                                 Padding="0"
+                                 Margin="16, 0, 16, 4" />
+                <TextBlock Text="{Binding LookupLinkStatus}"
+                           IsVisible="{Binding LookupLinkStatus, Converter={x:Static ObjectConverters.IsNotNull}}"
+                           FontSize="11"
+                           TextWrapping="Wrap"
+                           Margin="16, 0, 16, 4"
+                           Foreground="{DynamicResource Warning}" />
                 <SelectableTextBlock Text="{Binding SelectedFilenameNotice}"
                                      IsVisible="{Binding SelectedFilenameNotice, Converter={x:Static ObjectConverters.IsNotNull}}"
                                      FontSize="11"

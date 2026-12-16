@@ -5,6 +5,7 @@ using Avalonia.Controls.ApplicationLifetimes;
 using Restall.Application.DTOs.RenoDXDTOs;
 using Restall.Application.DTOs.ReShadeDTOs;
 using Restall.Application.Interfaces.Driven;
+using Restall.Application.Interfaces.Driving;
 using Restall.Domain.Common.Enums;
 using Restall.Domain.Entities;
 using Restall.UI.DTOs;
@@ -19,12 +20,15 @@ namespace Restall.UI.Services;
 public sealed class ModSelectionDialogService : IModSelectionDialogService
 {
     private readonly IVersionCatalog _versionCatalog;
+    private readonly IOpenWebLinkUseCase _openWebLinkUseCase;
 
     public ModSelectionDialogService(
-        IVersionCatalog versionCatalog
+        IVersionCatalog versionCatalog,
+        IOpenWebLinkUseCase openWebLinkUseCase
     )
     {
         _versionCatalog = versionCatalog;
+        _openWebLinkUseCase = openWebLinkUseCase;
     }
 
     public async Task<ReShadeInstallSelectionDto?> ShowReShadeInstallDialogAsync(Architecture recommendedArchitecture,
@@ -42,8 +46,8 @@ public sealed class ModSelectionDialogService : IModSelectionDialogService
             return null;
         }
 
-        var vm = new ReShadeInstallDialogViewModel(versions, recommendedArchitecture, recommendedArchitectureHintText,
-            filenameRecommendation);
+        var vm = new ReShadeInstallDialogViewModel(_openWebLinkUseCase, versions, recommendedArchitecture,
+            recommendedArchitectureHintText, filenameRecommendation);
         var dialog = new ReShadeInstallDialog { DataContext = vm };
 
         await dialog.ShowDialog(mainWindow);
