@@ -164,16 +164,23 @@
                              BorderThickness="0" />
                 </StackPanel>
             </Expander>
-            <SelectableTextBlock Grid.Row="2"
-                       Grid.Column="0"
-                       Grid.ColumnSpan="2"
-                       Text="{Binding SelectedFilenameNotice}"
-                       IsVisible="{Binding SelectedFilenameNotice, Converter={x:Static ObjectConverters.IsNotNull}}"
-                       FontSize="11"
-                       TextWrapping="Wrap"
-                       Margin="16, 0, 16, 4"
-                       Padding="6"
-                       Foreground="{DynamicResource GameCardText}" />
+            <StackPanel Grid.Row="2"
+                        Grid.Column="0"
+                        Grid.ColumnSpan="2">
+                <TextBlock Text="{Binding RecommendedFilenameHintText}"
+                           FontSize="11"
+                           Opacity="0.7"
+                           TextWrapping="Wrap"
+                           Margin="16, 0, 16, 4"
+                           Foreground="{DynamicResource GameCardText}" />
+                <SelectableTextBlock Text="{Binding SelectedFilenameNotice}"
+                                     IsVisible="{Binding SelectedFilenameNotice, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                     FontSize="11"
+                                     TextWrapping="Wrap"
+                                     Margin="16, 0, 16, 4"
+                                     Padding="6"
+                                     Foreground="{DynamicResource GameCardText}" />
+            </StackPanel>
             <StackPanel Grid.Row="3"
                         Grid.Column="0"
                         Grid.ColumnSpan="2"

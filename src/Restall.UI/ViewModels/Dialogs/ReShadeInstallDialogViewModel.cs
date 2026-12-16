@@ -8,6 +8,7 @@ using Restall.Domain.Common.Enums;
 using Restall.UI.DTOs;
 using System;
 using System.Collections.Generic;
+using System.Collections.Immutable;
 using System.Linq;
 
 namespace Restall.UI.ViewModels.Dialogs;
@@ -17,13 +18,21 @@ public sealed partial class ReShadeInstallDialogViewModel : ObservableObject
     public ReShadeInstallDialogViewModel(
         IReadOnlyList<string> availableVersions,
         Architecture recommendedArchitecture,
-        string recommendedArchitectureHintText
+        string recommendedArchitectureHintText,
+        ReShadeFilenameRecommendation filenameRecommendation
     )
     {
         AvailableVersions = availableVersions;
         RecommendedArchitectureHintText = recommendedArchitectureHintText;
+        RecommendedFilenameHintText = filenameRecommendation.HintText;
+        ApiOptions = GetApiOptionsWith(filenameRecommendation.Option);
         SelectedVersion = availableVersions.FirstOrDefault();
-        SelectedApiOption = ApiOptions.FirstOrDefault();
+
+        if (AdvancedOptions.Contains(filenameRecommendation.Option))
+            SelectedAdvancedOption = filenameRecommendation.Option;
+        else
+            SelectedApiOption = filenameRecommendation.Option;
+
         Is32BitSelected = recommendedArchitecture == Architecture.X32;
         IsVersionExpanded = true;
     }
@@ -34,7 +43,9 @@ public sealed partial class ReShadeInstallDialogViewModel : ObservableObject
 
     public string RecommendedArchitectureHintText { get; }
 
-    public IReadOnlyList<ReShadeFilenameOption> ApiOptions { get; } = ReShadeFilenameOption.ApiOptions;
+    public string RecommendedFilenameHintText { get; }
+
+    public IReadOnlyList<ReShadeFilenameOption> ApiOptions { get; }
 
     public IReadOnlyList<ReShadeFilenameOption> AdvancedOptions { get; } = ReShadeFilenameOption.AdvancedOptions;
 
@@ -125,6 +136,17 @@ public sealed partial class ReShadeInstallDialogViewModel : ObservableObject
     private Architecture SelectedArchitecture => Is32BitSelected
         ? Architecture.X32
         : Architecture.X64;
+
+    private static ImmutableArray<ReShadeFilenameOption> GetApiOptionsWith(ReShadeFilenameOption recommendedOption)
+    {
+        var isListed = ReShadeFilenameOption.ApiOptions.Contains(recommendedOption)
+                       || ReShadeFilenameOption.AdvancedOptions.Contains(recommendedOption);
+
+        if (isListed)
+            return ReShadeFilenameOption.ApiOptions;
+
+        return [recommendedOption, .. ReShadeFilenameOption.ApiOptions];
+    }
 
     public ReShadeInstallSelectionDto? BuildResult() =>
         CanConfirm

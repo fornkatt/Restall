@@ -82,6 +82,23 @@ public class GameEntryAssemblerTests
         Assert.False(actual.RenoDXEntry.CanPickArchitecture);
     }
 
+    [Fact]
+    public void Assemble_ReShadeInstalledAsVersionDllAndD3D9Detected_ReturnsVersionDllAsRecommendedFilename()
+    {
+        var sut = CreateAssembler(new RenoDXCatalog(), new FakeUpdateCheckService());
+        var game = new Game
+        {
+            Name = "Test Game",
+            ReShade = new ReShade { SelectedFilename = "version.dll", Arch = Architecture.X64 },
+            DetectedGraphicsApiFamily = GraphicsApiFamily.D3D9
+        };
+
+        var actual = sut.Assemble(game);
+
+        Assert.Equal("version.dll",
+            actual.ReShadeFilenameRecommendation.Option.GetFilename(actual.RecommendedArchitecture));
+    }
+
     private static RenoDXCatalog CreateCatalogWithListedTestGame()
     {
         var catalog = new RenoDXCatalog();
