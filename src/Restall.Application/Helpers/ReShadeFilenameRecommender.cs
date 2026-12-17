@@ -16,7 +16,7 @@ internal static class ReShadeFilenameRecommender
     private const string InstalledFileLabel = "Installed file";
 
     private const string VulkanHintText = "Vulkan detected. Restall cannot install ReShade for Vulkan yet " +
-                                          "so this may not work.";
+                                          "so none of these options may work.";
 
     private const string D3D8HintText = "DirectX 8 detected. ReShade needs a DirectX 8 to 9 wrapper in the game " +
                                         "folder, which allows ReShade to load under DirectX 9 as " +
@@ -74,8 +74,8 @@ internal static class ReShadeFilenameRecommender
         $"Look up which one this game uses on PCGW if unsure.";
 
     private static string GetInstalledHintText(string installedFilename) =>
-        $"ReShade is currently installed as {installedFilename}.";
+        $"ReShade is currently installed as {installedFilename}, which is why it's pre-selected.";
 
     private static string GetDetectedHintText(ReShadeFilenameOption detectedOption) =>
-        $"{detectedOption.Label} detected. Change it if it's wrong.";
+        $"{detectedOption.Label} detected for this game.";
 }

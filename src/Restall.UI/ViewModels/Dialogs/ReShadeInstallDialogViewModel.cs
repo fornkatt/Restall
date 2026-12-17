@@ -71,6 +71,8 @@ public sealed partial class ReShadeInstallDialogViewModel : ObservableObject
 
     [ObservableProperty] public partial bool IsFilenameExpanded { get; set; }
 
+    [ObservableProperty] public partial bool IsAdvancedExpanded { get; set; }
+
     partial void OnIsVersionExpandedChanged(bool value)
     {
         if (value)
@@ -79,8 +81,11 @@ public sealed partial class ReShadeInstallDialogViewModel : ObservableObject
 
     partial void OnIsFilenameExpandedChanged(bool value)
     {
-        if (value)
-            IsVersionExpanded = false;
+        if (!value)
+            return;
+
+        IsVersionExpanded = false;
+        IsAdvancedExpanded = SelectedAdvancedOption is not null;
     }
 
     partial void OnSelectedVersionChanged(string? value)
@@ -117,6 +122,7 @@ public sealed partial class ReShadeInstallDialogViewModel : ObservableObject
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(SelectedFilename))]
+    [NotifyPropertyChangedFor(nameof(SelectedFilenameLabel))]
     [NotifyPropertyChangedFor(nameof(SelectedFilenameNotice))]
     [NotifyPropertyChangedFor(nameof(CanConfirm))]
     [NotifyCanExecuteChangedFor(nameof(ConfirmCommand))]
@@ -124,6 +130,7 @@ public sealed partial class ReShadeInstallDialogViewModel : ObservableObject
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(SelectedFilename))]
+    [NotifyPropertyChangedFor(nameof(SelectedFilenameLabel))]
     [NotifyPropertyChangedFor(nameof(SelectedFilenameNotice))]
     [NotifyPropertyChangedFor(nameof(CanConfirm))]
     [NotifyCanExecuteChangedFor(nameof(ConfirmCommand))]
@@ -141,6 +148,8 @@ public sealed partial class ReShadeInstallDialogViewModel : ObservableObject
     }
 
     public string? SelectedFilename => SelectedFilenameOption?.GetFilename(SelectedArchitecture);
+
+    public string? SelectedFilenameLabel => SelectedFilenameOption?.Label;
 
     public string? SelectedFilenameNotice => SelectedFilenameOption?.Notice;
 

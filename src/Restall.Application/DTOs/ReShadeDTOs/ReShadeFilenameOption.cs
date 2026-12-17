@@ -14,8 +14,9 @@ public sealed record ReShadeFilenameOption(
     string Filename32Bit,
     string? Notice)
 {
-    private const string OpenGLLinuxNotice = "On Linux, add WINEDLLOVERRIDES=\"opengl32=n,b\" to the launch options " +
-                                             "(add \"%command%\" to the end for Steam), or ReShade will not load.";
+    private const string OpenGLLinuxNotice = "You might need to add WINEDLLOVERRIDES=\"opengl32=n,b\" to the launch " +
+                                             "options (add \"%command%\" to the end for Steam), or ReShade may not " +
+                                             "load.";
 
     public static readonly ImmutableArray<ReShadeFilenameOption> ApiOptions =
     [
