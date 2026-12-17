@@ -28,13 +28,29 @@ public interface IGameExecutableReader
     Result<ImmutableArray<GameExecutable>> ReadGameExecutables(string executableDirectory);
 
     /// <summary>
-    /// Reads which graphics libraries an executable names anywhere in its file, not only in its import tables.
+    /// Reads the native 32-bit and 64-bit DLLs that sit directly in a folder.
     /// <br/>
     /// <br/>
-    /// A name in the file shows that the executable can load that library, not that it does.
+    /// Managed (.NET) DLLs and files that aren't DLLs are left out.
     /// </summary>
     /// <param name="executableDirectory">The directory where the game's executable resides.</param>
-    /// <param name="executableFilename">The file name of the executable to read.</param>
+    /// <para>
+    /// Possible ResultErrors:
+    /// <br/>
+    /// <see cref="ErrorType.PermissionDenied"/>
+    /// <br/>
+    /// <see cref="ErrorType.FileSystemError"/>
+    /// </para>
+    Result<ImmutableArray<GameDll>> ReadGameDlls(string executableDirectory);
+
+    /// <summary>
+    /// Reads which graphics libraries an executable or DLL names anywhere in its file, not only in its import tables.
+    /// <br/>
+    /// <br/>
+    /// A name in the file shows that the file can load that library, not that it does.
+    /// </summary>
+    /// <param name="executableDirectory">The directory where the game's executable resides.</param>
+    /// <param name="filename">The file name of the executable or DLL to read.</param>
     /// <para>
     /// Possible ResultErrors:
     /// <br/>
@@ -43,5 +59,5 @@ public interface IGameExecutableReader
     /// <see cref="ErrorType.FileSystemError"/>
     /// </para>
     Result<ImmutableArray<GraphicsLibrary>> ReadGraphicsLibrariesNamedInFile(string executableDirectory,
-        string executableFilename);
+        string filename);
 }

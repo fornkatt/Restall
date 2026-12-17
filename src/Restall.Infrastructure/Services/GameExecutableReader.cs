@@ -88,11 +88,50 @@ internal sealed partial class GameExecutableReader : IGameExecutableReader
         return Result<ImmutableArray<GameExecutable>>.Success(gameExecutables.DrainToImmutable());
     }
 
+    public Result<ImmutableArray<GameDll>> ReadGameDlls(string executableDirectory)
+    {
+        var gameDlls = ImmutableArray.CreateBuilder<GameDll>();
+
+        try
+        {
+            foreach (var filePath in Directory.EnumerateFiles(executableDirectory, "*.dll", s_anyCasing))
+            {
+                var gameDll = ReadGameDll(filePath);
+
+                if (gameDll is null)
+                    continue;
+
+                if (!gameDll.ImportedGraphicsLibraries.IsEmpty && _logger.IsEnabled(LogLevel.Debug))
+                {
+                    var libraryNames = gameDll.ImportedGraphicsLibraries.Select(l => l.Filename);
+
+                    LogGameDllRead(gameDll.Filename, gameDll.Architecture, string.Join(", ", libraryNames));
+                }
+
+                gameDlls.Add(gameDll);
+            }
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            LogGameDllsReadFailure(executableDirectory, ex);
+
+            return Result<ImmutableArray<GameDll>>.Error(errorType: ErrorType.PermissionDenied, exception: ex);
+        }
+        catch (IOException ex)
+        {
+            LogGameDllsReadFailure(executableDirectory, ex);
+
+            return Result<ImmutableArray<GameDll>>.Error(errorType: ErrorType.FileSystemError, exception: ex);
+        }
+
+        return Result<ImmutableArray<GameDll>>.Success(gameDlls.DrainToImmutable());
+    }
+
 
     public Result<ImmutableArray<GraphicsLibrary>> ReadGraphicsLibrariesNamedInFile(string executableDirectory,
-        string executableFilename)
+        string filename)
     {
-        var filePath = Path.Combine(executableDirectory, executableFilename);
+        var filePath = Path.Combine(executableDirectory, filename);
 
         try
         {
@@ -105,7 +144,7 @@ internal sealed partial class GameExecutableReader : IGameExecutableReader
             {
                 var libraryNames = namedLibraries.Select(l => l.Filename);
 
-                LogGraphicsLibrariesNamedInFile(executableFilename, string.Join(", ", libraryNames));
+                LogGraphicsLibrariesNamedInFile(filename, string.Join(", ", libraryNames));
             }
 
             return Result<ImmutableArray<GraphicsLibrary>>.Success(namedLibraries);
@@ -124,7 +163,19 @@ internal sealed partial class GameExecutableReader : IGameExecutableReader
         }
     }
 
-    private static GameExecutable? ReadGameExecutable(string filePath)
+    private static GameExecutable? ReadGameExecutable(string filePath) =>
+        ReadNativeBinary(filePath) is { } nativeBinary
+            ? new GameExecutable(Path.GetFileName(filePath), nativeBinary.Architecture,
+                nativeBinary.ImportedGraphicsLibraries, [])
+            : null;
+
+    private static GameDll? ReadGameDll(string filePath) =>
+        ReadNativeBinary(filePath) is { } nativeBinary
+            ? new GameDll(Path.GetFileName(filePath), nativeBinary.Architecture,
+                nativeBinary.ImportedGraphicsLibraries, [])
+            : null;
+
+    private static NativeBinary? ReadNativeBinary(string filePath)
     {
         using var stream = new FileStream(filePath, FileMode.Open, FileAccess.Read,
             FileShare.ReadWrite | FileShare.Delete);
@@ -145,10 +196,8 @@ internal sealed partial class GameExecutableReader : IGameExecutableReader
 
         return headers.CoffHeader.Machine switch
         {
-            Machine.I386 => new GameExecutable(Path.GetFileName(filePath), Architecture.X32,
-                ReadImportedGraphicsLibraries(stream, headers), []),
-            Machine.Amd64 => new GameExecutable(Path.GetFileName(filePath), Architecture.X64,
-                ReadImportedGraphicsLibraries(stream, headers), []),
+            Machine.I386 => new NativeBinary(Architecture.X32, ReadImportedGraphicsLibraries(stream, headers)),
+            Machine.Amd64 => new NativeBinary(Architecture.X64, ReadImportedGraphicsLibraries(stream, headers)),
             _ => null
         };
     }
@@ -306,6 +355,10 @@ internal sealed partial class GameExecutableReader : IGameExecutableReader
 
         return true;
     }
+
+    private sealed record NativeBinary(
+        Architecture Architecture,
+        ImmutableArray<GraphicsLibrary> ImportedGraphicsLibraries);
 
     private sealed record SearchedLibrary(GraphicsLibrary Library, byte[] AsciiName, byte[] Utf16Name);
 }

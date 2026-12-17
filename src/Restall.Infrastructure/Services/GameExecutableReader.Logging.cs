@@ -23,14 +23,26 @@ internal sealed partial class GameExecutableReader
         string importedGraphicsLibraries);
 
     [LoggerMessage(EventId = 2252, Level = LogLevel.Warning,
-        Message = "Failed to read the graphics library names in the exe file \"{FilePath}\"")]
+        Message = "Failed to read the graphics library names in the file \"{FilePath}\"")]
     private partial void LogGraphicsLibraryNamesReadFailure(string filePath, Exception ex);
 
     /// <summary>
     /// Must be guarded at the call site with ILogger.IsEnabled(LogLevel.Debug)
     /// </summary>
     [LoggerMessage(EventId = 2253, Level = LogLevel.Debug, SkipEnabledCheck = true,
-        Message = "Searched the whole exe file \"{Filename}\" for graphics library names. Found: " +
+        Message = "Searched the whole file \"{Filename}\" for graphics library names. Found: " +
                   "\"{NamedGraphicsLibraries}\"")]
     private partial void LogGraphicsLibrariesNamedInFile(string filename, string namedGraphicsLibraries);
+
+    [LoggerMessage(EventId = 2254, Level = LogLevel.Warning,
+        Message = "Failed to read the game DLLs in \"{ExecutableDirectory}\"")]
+    private partial void LogGameDllsReadFailure(string executableDirectory, Exception ex);
+
+    /// <summary>
+    /// Must be guarded at the call site with ILogger.IsEnabled(LogLevel.Debug)
+    /// </summary>
+    [LoggerMessage(EventId = 2255, Level = LogLevel.Debug, SkipEnabledCheck = true,
+        Message = "Read the DLL file \"{Filename}\" as architecture {Architecture}. Imported graphics libraries: " +
+                  "\"{ImportedGraphicsLibraries}\"")]
+    private partial void LogGameDllRead(string filename, Architecture architecture, string importedGraphicsLibraries);
 }

@@ -16,7 +16,21 @@ internal static class GameGraphicsApiFamilyResolver
             ? []
             : executables;
 
-    internal static GraphicsApiFamily? Resolve(ImmutableArray<GameExecutable> executables)
+    internal static bool NeedsGameDlls(ImmutableArray<GameExecutable> executables)
+    {
+        foreach (var executable in executables)
+        {
+            if (ContainsLibraryOtherThan(executable.ImportedGraphicsLibraries, GraphicsApiFamily.OpenGL))
+                return false;
+        }
+
+        return true;
+    }
+
+    internal static ImmutableArray<GameDll> GetDllsNeedingFileText(ImmutableArray<GameDll> dlls) =>
+        GetD3D9Dlls(dlls);
+
+    internal static GraphicsApiFamily? Resolve(ImmutableArray<GameExecutable> executables, ImmutableArray<GameDll> dlls)
     {
         var importedApiFamily = ResolveFromImports(executables);
 
@@ -24,6 +38,7 @@ internal static class GameGraphicsApiFamilyResolver
         {
             GraphicsApiFamily.D3D9 => ConfirmD3D9(executables),
             GraphicsApiFamily.Vulkan => ConfirmVulkan(executables),
+            null => ResolveFromDlls(executables, dlls),
             _ => importedApiFamily
         };
     }
@@ -88,6 +103,63 @@ internal static class GameGraphicsApiFamilyResolver
         }
 
         return GraphicsApiFamily.Vulkan;
+    }
+
+    private static GraphicsApiFamily? ResolveFromDlls(ImmutableArray<GameExecutable> executables,
+        ImmutableArray<GameDll> dlls)
+    {
+        if (!NeedsGameDlls(executables))
+            return null;
+
+        var d3d9Dlls = GetD3D9Dlls(dlls);
+
+        if (d3d9Dlls.IsEmpty)
+            return null;
+
+        foreach (var dll in d3d9Dlls)
+        {
+            if (dll.GraphicsLibrariesNamedInFile is not { Length: > 0 } namedLibraries
+                || ContainsLibraryOf(namedLibraries, GraphicsApiFamily.Dxgi))
+                return null;
+        }
+
+        return GraphicsApiFamily.D3D9;
+    }
+
+    private static ImmutableArray<GameDll> GetD3D9Dlls(ImmutableArray<GameDll> dlls)
+    {
+        var d3d9Dlls = ImmutableArray.CreateBuilder<GameDll>();
+
+        foreach (var dll in dlls)
+        {
+            if (IsNamedLikeGraphicsLibrary(dll.Filename))
+                continue;
+
+            var importedLibraries = dll.ImportedGraphicsLibraries;
+
+            if (ContainsLibraryOf(importedLibraries, GraphicsApiFamily.Dxgi)
+                || ContainsLibraryOf(importedLibraries, GraphicsApiFamily.D3D8))
+                return [];
+            if (!ContainsLibraryOf(importedLibraries, GraphicsApiFamily.D3D9))
+                continue;
+            if (dll.Architecture != Architecture.X32)
+                return [];
+
+            d3d9Dlls.Add(dll);
+        }
+
+        return d3d9Dlls.DrainToImmutable();
+    }
+
+    private static bool IsNamedLikeGraphicsLibrary(string filename)
+    {
+        foreach (var graphicsLibrary in GraphicsLibrary.All)
+        {
+            if (string.Equals(graphicsLibrary.Filename, filename, StringComparison.OrdinalIgnoreCase))
+                return true;
+        }
+
+        return false;
     }
 
     private static GraphicsApiFamily? GetApiFamily(GameExecutable executable)

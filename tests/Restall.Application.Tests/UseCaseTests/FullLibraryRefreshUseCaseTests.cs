@@ -44,6 +44,8 @@ public class FullLibraryRefreshUseCaseTests
 
     private static readonly GraphicsLibrary s_d3d12Library = new("d3d12.dll", GraphicsApiFamily.Dxgi);
 
+    private static readonly GraphicsLibrary s_vulkanLibrary = new("vulkan-1.dll", GraphicsApiFamily.Vulkan);
+
     [Fact]
     public async Task ExecuteAsync_AllFetchesSucceed_ReturnsEntryBuiltFromFetchedModList()
     {
@@ -213,6 +215,59 @@ public class FullLibraryRefreshUseCaseTests
         _gameExecutableReader.ReturnGameExecutables(
             new GameExecutable("TestGame.exe", Architecture.X64, [s_d3d9Library], []),
             new GameExecutable("PlayTestGame.exe", Architecture.X64, [], []));
+        var sut = CreateUseCase();
+
+        var actual = await sut.ExecuteAsync();
+
+        var entry = Assert.Single(actual.GameEntries);
+        Assert.Null(entry.Game.DetectedGraphicsApiFamily);
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_ExesImportNoDirectXAnd32BitDllImportsD3D9_ReturnsD3D9AsDetectedGraphicsApiFamily()
+    {
+        ArrangeSuccessfulRefresh();
+        _gameExecutableReader.ReturnGameExecutables(
+            new GameExecutable("TestGame.exe", Architecture.X32, [], []));
+        _gameExecutableReader.ReturnGameDlls(
+            new GameDll("Renderer.dll", Architecture.X32, [s_d3d9Library], []),
+            new GameDll("VulkanRenderer.dll", Architecture.X32, [s_vulkanLibrary], []));
+        _gameExecutableReader.ReturnGraphicsLibrariesNamedInFile(s_d3d9Library);
+        var sut = CreateUseCase();
+
+        var actual = await sut.ExecuteAsync();
+
+        var entry = Assert.Single(actual.GameEntries);
+        Assert.Equal(GraphicsApiFamily.D3D9, entry.Game.DetectedGraphicsApiFamily);
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_D3D9DllBesideDllImportingD3D11_ReturnsNothingAsDetectedGraphicsApiFamily()
+    {
+        ArrangeSuccessfulRefresh();
+        _gameExecutableReader.ReturnGameExecutables(
+            new GameExecutable("TestGame.exe", Architecture.X32, [], []));
+        _gameExecutableReader.ReturnGameDlls(
+            new GameDll("RendererD3D9.dll", Architecture.X32, [s_d3d9Library], []),
+            new GameDll("RendererD3D11.dll", Architecture.X32, [s_d3d11Library], []));
+        _gameExecutableReader.ReturnGraphicsLibrariesNamedInFile(s_d3d9Library);
+        var sut = CreateUseCase();
+
+        var actual = await sut.ExecuteAsync();
+
+        var entry = Assert.Single(actual.GameEntries);
+        Assert.Null(entry.Game.DetectedGraphicsApiFamily);
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_64BitDllImportsOnlyD3D9_ReturnsNothingAsDetectedGraphicsApiFamily()
+    {
+        ArrangeSuccessfulRefresh();
+        _gameExecutableReader.ReturnGameExecutables(
+            new GameExecutable("TestGame.exe", Architecture.X64, [], []));
+        _gameExecutableReader.ReturnGameDlls(
+            new GameDll("Middleware.dll", Architecture.X64, [s_d3d9Library], []));
+        _gameExecutableReader.ReturnGraphicsLibrariesNamedInFile(s_d3d9Library);
         var sut = CreateUseCase();
 
         var actual = await sut.ExecuteAsync();
