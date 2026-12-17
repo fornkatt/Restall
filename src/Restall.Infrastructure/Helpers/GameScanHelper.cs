@@ -87,6 +87,16 @@ internal static class GameScanHelper
         }
     }
 
+    internal static string PickCandidatePath(params string[] candidatePaths)
+    {
+        var candidates = candidatePaths.Select(GetPathAvailability).ToArray();
+        var picked = candidates.FirstOrDefault(c => c.Presence is SourcePresence.Found)
+                     ?? candidates.FirstOrDefault(c => c.Presence is SourcePresence.AccessDenied)
+                     ?? candidates[0];
+        return picked.ProbedPath!;
+
+    }
+
     internal static string? NormalizePath(string? path)
         => NormalizePath(path, Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
 

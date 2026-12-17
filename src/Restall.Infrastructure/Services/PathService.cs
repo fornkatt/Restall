@@ -23,8 +23,6 @@ internal sealed class PathService : IPathService
     private static readonly string s_baseDirectory =
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), AppName);
 
-    private static readonly string s_userProfileDirectory =
-        Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
 
     private static readonly string s_commonAppDataDirectory =
         Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData);
@@ -45,29 +43,8 @@ internal sealed class PathService : IPathService
     public string GetGameArtworkCover(string slug) => Path.Combine(_artworkCacheBaseDir, slug, GameCoverFileName);
     public string GetGameArtThumbnailPath(string slug) => Path.Combine(_artworkCacheBaseDir, slug, IconFileName);
 
-
     public string GetEpicInstallPath() =>
         Path.Combine(s_commonAppDataDirectory, "Epic", "EpicGamesLauncher", "Data", "Manifests");
-
-    public string GetHeroicPath() => OperatingSystem.IsWindows()
-        ? Path.Combine(s_userProfileDirectory, "AppData", "Roaming", "heroic")
-        : Path.Combine(s_userProfileDirectory, ".config", "heroic");
-
-    public string GetHeroicInstalledPath(Game.Platform platform) => platform switch
-    {
-        Game.Platform.Epic => Path.Combine(GetHeroicPath(), "legendaryConfig", "legendary", "installed.json"),
-        Game.Platform.GOG => Path.Combine(GetHeroicPath(), "gog_store", "installed.json"),
-        _ => throw new ArgumentOutOfRangeException(nameof(platform), "Unsupported Platform")
-    };
-
-    public string GetHeroicStoreCache(Game.Platform platform, string destination) => platform switch
-    {
-        Game.Platform.Epic => Path.Combine(GetHeroicPath(), "store_cache", destination),
-        Game.Platform.GOG => Path.Combine(GetHeroicPath(), "store_cache", destination),
-        _ => throw new ArgumentOutOfRangeException(nameof(platform), "Unsupported Platform")
-    };
-
-
 
     public string GetReShadeCachePath(ReShade reShade) =>
         Path.Combine(_reShadeCacheBaseDir, reShade.BranchName.ToString(), reShade.Version!);
@@ -92,5 +69,4 @@ internal sealed class PathService : IPathService
 
     public string GetDefaultLogPath() => _defaultLogPath;
     public string GetCustomGameFoldersFilePath() => Path.Combine(s_baseDirectory, CustomGameFoldersFileName);
-
 }

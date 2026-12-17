@@ -1,7 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Johan Lager & Kristofer Sell & Filip Klaic
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-
+using Restall.Application.Common;
+using Restall.Application.Common.Enums;
 using Restall.Domain.Entities;
 using Restall.Infrastructure.DTOs.Heroic;
 using Restall.Infrastructure.Helpers;
@@ -12,10 +13,8 @@ namespace Restall.Infrastructure.Scanners.Heroic;
 
 internal static class HeroicLibraryParser
 {
-    internal static List<HeroicLibrary> LibraryParser(string libraryJson, Game.Platform platform)
+    internal static Result<List<HeroicLibrary>> LibraryParser(string libraryJson, Game.Platform platform)
     {
-        var libraries = new List<HeroicLibrary>();
-        using var doc = JsonDocument.Parse(libraryJson);
         var arrayKey = platform switch
         {
             Game.Platform.Epic => "library",
@@ -23,17 +22,36 @@ internal static class HeroicLibraryParser
             _ => throw new ArgumentOutOfRangeException(nameof(platform), "Unsupported Platform")
         };
 
-        foreach (var entry in doc.RootElement.GetProperty(arrayKey).EnumerateArray())
+        try
         {
-            var appName = GameScanHelper.ReadJsonString(entry, "app_name");
+            List<HeroicLibrary> libraries = [];
+            using var doc = JsonDocument.Parse(libraryJson);
+            foreach (var entry in doc.RootElement.GetProperty(arrayKey).EnumerateArray())
+            {
+                var appName = GameScanHelper.ReadJsonString(entry, "app_name");
 
-            var title = GameScanHelper.ReadJsonString(entry, "title");
+                var title = GameScanHelper.ReadJsonString(entry, "title");
 
-            libraries.Add(new HeroicLibrary(appName, title));
+                libraries.Add(new HeroicLibrary(appName, title));
+            }
+
+            return Result<List<HeroicLibrary>>.Success(libraries);
         }
-
-        return libraries;
+        catch (JsonException ex)
+        {
+            return Result<List<HeroicLibrary>>.Error($"Could not parse Heroic's {platform} library file",
+                ErrorType.JsonParseFailure, ex);
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return Result<List<HeroicLibrary>>.Error(
+                $"Could not find \"{arrayKey}\" in Heroic's {platform} library file",
+                ErrorType.JsonArrayNotFound, ex);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return Result<List<HeroicLibrary>>.Error($"Unexpected JSON shape in Heroic's {platform} library file",
+                ErrorType.JsonArrayNotFound, ex);
+        }
     }
-
-
 }

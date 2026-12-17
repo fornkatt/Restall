@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Johan Lager & Kristofer Sell & Filip Klaic
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+using Restall.Application.Common.Enums;
 using Restall.Domain.Entities;
 using Restall.Infrastructure.Scanners.Heroic;
 using Restall.Infrastructure.Tests.HeroicTests.Common;
@@ -15,14 +16,15 @@ public class EpicHeroicInstalledTests
     {
         // Arrange
         var json = SharedHeroic.ReadHeroicBlock(
-            InstalledEntry("98614687b212444c9ff0d42095f56cb3",
+            SharedHeroic.EpicInstalledEntry("98614687b212444c9ff0d42095f56cb3",
                 @"C:\\Games\\Heroic\\Redacted"));
 
         // Act
         var result = HeroicInstalledParser.InstalledParser(json, Game.Platform.Epic);
 
         // Assert
-        var actual = Assert.Single(result);
+        Assert.True(result.IsSuccess, result.Message);
+        var actual = Assert.Single(result.Value!);
         Assert.Equal("98614687b212444c9ff0d42095f56cb3", actual.AppName);
     }
 
@@ -30,7 +32,7 @@ public class EpicHeroicInstalledTests
     public void InstalledParser_EntryIsDLC_ReturnsTrue()
     {
         // Arrange
-        var json = SharedHeroic.ReadHeroicBlock(InstalledEntry(
+        var json = SharedHeroic.ReadHeroicBlock(SharedHeroic.EpicInstalledEntry(
             "4fa3d8d9b2cb4714a19a38d1a598be8f",
             @"C:\\Games\\Heroic\\FalloutNewVegas",
             isDlc: true));
@@ -39,7 +41,8 @@ public class EpicHeroicInstalledTests
         var result = HeroicInstalledParser.InstalledParser(json, Game.Platform.Epic);
 
         //Assert
-        var actual = Assert.Single(result);
+        Assert.True(result.IsSuccess, result.Message);
+        var actual = Assert.Single(result.Value!);
         Assert.True(actual.IsDlc);
     }
 
@@ -56,7 +59,8 @@ public class EpicHeroicInstalledTests
         var result = HeroicInstalledParser.InstalledParser(json, Game.Platform.Epic);
 
         // Assert
-        var actual = Assert.Single(result);
+        Assert.True(result.IsSuccess, result.Message);
+        var actual = Assert.Single(result.Value!);
         Assert.Empty(actual.AppName);
     }
 
@@ -73,15 +77,36 @@ public class EpicHeroicInstalledTests
         var result = HeroicInstalledParser.InstalledParser(json, Game.Platform.Epic);
 
         //Assert
-        var actual = Assert.Single(result);
+        Assert.True(result.IsSuccess, result.Message);
+        var actual = Assert.Single(result.Value!);
         Assert.Empty(actual.InstallPath);
     }
 
-    private static string InstalledEntry(string appName, string installPath, bool isDlc = false)
-        => $$"""
-             "{{appName}}": { "app_name": "{{appName}}",
-             "install_path": "{{installPath}}",
-             "is_dlc": {{(isDlc ? "true" : "false")}} }
-             """;
+    [Fact]
+    public void InstalledParser_InvalidJson_ReturnsJsonParseFailure()
+    {
+        // Arrange
+        const string json = "installed.jso";
+        // Act
+        var result = HeroicInstalledParser.InstalledParser(json, Game.Platform.Epic);
+
+        // Assert
+        Assert.False(result.IsSuccess);
+        Assert.Equal(ErrorType.JsonParseFailure, result.ErrorType);
+    }
+
+    [Fact]
+    public void InstalledParser_EnumerateRootIsNotObject_ReturnsJsonArrayNotFound()
+    {
+        // Arrange
+        const string json = "[]";
+        // Act
+        var result = HeroicInstalledParser.InstalledParser(json, Game.Platform.Epic);
+        // Assert
+        Assert.False(result.IsSuccess);
+        Assert.Equal(ErrorType.JsonArrayNotFound, result.ErrorType);
+    }
+
+
 
 }

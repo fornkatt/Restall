@@ -35,7 +35,6 @@ internal sealed partial class GameCoverService : IGameCoverService
     private readonly IHttpClientFactory _clientFactory;
     private readonly IImageResizeService _imageResizeService;
     private readonly ILogger<GameCoverService> _logger;
-    private readonly IPathService _pathService;
     private readonly HostFolders _hostFolders;
     private readonly IRegistryReader _registryReader;
 
@@ -43,14 +42,12 @@ internal sealed partial class GameCoverService : IGameCoverService
         IHttpClientFactory clientFactory,
         IImageResizeService imageResizeService,
         ILogger<GameCoverService> logger,
-        IPathService pathService,
         HostFolders hostFolders,
         IRegistryReader registryReader)
     {
         _clientFactory = clientFactory;
         _imageResizeService = imageResizeService;
         _logger = logger;
-        _pathService = pathService;
         _hostFolders = hostFolders;
         _registryReader = registryReader;
     }
@@ -216,8 +213,7 @@ internal sealed partial class GameCoverService : IGameCoverService
     private async Task<string?> TryResolveHeroicCoverAsync(Game game)
     {
         var isGog = game.PlatformName == Game.Platform.GOG;
-        var cacheFile =
-            _pathService.GetHeroicStoreCache(game.PlatformName, isGog ? "gog_library.json" : "legendary_library.json");
+        var cacheFile = HeroicLayout.GetLibraryPath(HeroicLayout.FindRoot(_hostFolders), game.PlatformName);
 
         if (!File.Exists(cacheFile))
         {

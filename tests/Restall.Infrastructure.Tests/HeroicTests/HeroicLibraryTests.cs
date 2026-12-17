@@ -33,11 +33,12 @@ public class HeroicLibraryTests
         string title)
     {
         // Arrange
-        var json = LibraryArray(platform, LibraryEntry(appName, title));
+        var json = LibraryArray(platform, SharedHeroic.LibraryEntry(appName, title));
         // Act
         var result = HeroicLibraryParser.LibraryParser(json, platform);
         //Assert
-        var actual = Assert.Single(result);
+        Assert.True(result.IsSuccess, result.Message);
+        var actual = Assert.Single(result.Value!);
         Assert.Equal(appName, actual.AppName);
         Assert.Equal(title, actual.Title);
     }
@@ -51,7 +52,8 @@ public class HeroicLibraryTests
         // Act
         var result = HeroicLibraryParser.LibraryParser(json, platform);
         //Assert
-        var actual = Assert.Single(result);
+        Assert.True(result.IsSuccess, result.Message);
+        var actual = Assert.Single(result.Value!);
         Assert.Empty(actual.AppName);
 
     }
@@ -65,13 +67,11 @@ public class HeroicLibraryTests
         // Act
         var result = HeroicLibraryParser.LibraryParser(json, platform);
         //Assert
-        var actual = Assert.Single(result);
+        Assert.True(result.IsSuccess, result.Message);
+        var actual = Assert.Single(result.Value!);
         Assert.Empty(actual.Title);
 
     }
-
-    private static string LibraryEntry(string appName, string title) =>
-        $$"""{ "app_name": "{{appName}}", "title": "{{title}}" }""";
 
     private static string LibraryArray(Game.Platform platform, params string[] entries)
         => SharedHeroic.ReadInstalledBlockArray(platform == Game.Platform.GOG ? "\"games\"" : "\"library\"", entries);

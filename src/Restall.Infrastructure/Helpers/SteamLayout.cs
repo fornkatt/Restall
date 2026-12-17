@@ -1,8 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Johan Lager & Kristofer Sell & Filip Klaic
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-using Restall.Application.Common.Enums;
-using Restall.Application.DTOs.GameScanDTOs;
+
 using Restall.Infrastructure.DTOs;
 using Restall.Infrastructure.Interfaces;
 
@@ -34,31 +33,24 @@ internal static class SteamLayout
     private const string InstallPathValueName = "InstallPath";
     private const string DotSteamPath = ".steam/steam";
     private const string SnapPath = "snap/steam/common/.local/share/Steam";
+    private const string FlatpakPath = ".var/app/com.valvesoftware.Steam/.local/share/Steam";
     private const string DataHomeFolderName = "Steam";
 
     internal static string FindRoot(HostFolders hostFolders, IRegistryReader registryReader)
     {
         var registryPath =
             GameScanHelper.GetStringValue(registryReader.ReadCurrentUserKey(CurrentUserKeyPath),
-                SteamLayout.SteamPathValueName)
+                SteamPathValueName)
             ?? GameScanHelper.GetStringValue(registryReader.ReadLocalMachineKey(LocalMachineKeyPath),
-                SteamLayout.InstallPathValueName);
+                InstallPathValueName);
 
         if (GameScanHelper.NormalizePath(registryPath) is { } steamPath)
             return steamPath;
-        SourceAvailability[] candidates =
-        [
-            GameScanHelper.GetPathAvailability(
-                GameScanHelper.NormalizePath(Path.Combine(hostFolders.UserProfile, DotSteamPath))!),
-            GameScanHelper.GetPathAvailability(
-                GameScanHelper.NormalizePath(Path.Combine(hostFolders.DataHome, DataHomeFolderName))!),
-            GameScanHelper.GetPathAvailability(
-                GameScanHelper.NormalizePath(Path.Combine(hostFolders.UserProfile, SnapPath))!)
-        ];
-        var picked = candidates.FirstOrDefault(c => c.Presence is SourcePresence.Found)
-                     ?? candidates.FirstOrDefault(c => c.Presence is SourcePresence.AccessDenied)
-                     ?? candidates[0];
-        return picked.ProbedPath!;
-    }
 
+        return GameScanHelper.PickCandidatePath(
+            GameScanHelper.NormalizePath(Path.Combine(hostFolders.UserProfile, DotSteamPath))!,
+            GameScanHelper.NormalizePath(Path.Combine(hostFolders.DataHome, DataHomeFolderName))!,
+            GameScanHelper.NormalizePath(Path.Combine(hostFolders.UserProfile, SnapPath))!,
+            GameScanHelper.NormalizePath(Path.Combine(hostFolders.UserProfile, FlatpakPath))!);
+    }
 }

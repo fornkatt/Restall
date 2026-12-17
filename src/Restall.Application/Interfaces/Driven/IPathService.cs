@@ -21,9 +21,7 @@ public interface IPathService
     string GetGameArtThumbnailPath(string slug);
 
     string GetEpicInstallPath();
-    string GetHeroicPath();
-    string GetHeroicInstalledPath(Game.Platform platform);
-    string GetHeroicStoreCache(Game.Platform platform, string destination);
+
     string GetDefaultLogPath();
 
     string GetCustomGameFoldersFilePath();

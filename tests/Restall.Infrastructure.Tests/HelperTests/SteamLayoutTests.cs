@@ -26,6 +26,18 @@ public class SteamLayoutTests : IDisposable
     }
 
     [Fact]
+    public void FindRoot_FlatpakExists_ReturnsFlatpakPath()
+    {
+        // Arrange
+        var hostFolders = CreateHostFolders();
+        var expected = CreateFolder(Path.Combine(hostFolders.UserProfile, ".var", "app", "com.valvesoftware.Steam",
+            ".local", "share", "Steam"));
+        // Act
+        var actual = SteamLayout.FindRoot(hostFolders, new EmptyRegistryReader());
+        // Assert
+        Assert.Equal(expected, actual);
+    }
+    [Fact]
     public void FindRoot_OnlyDataHomeExists_ReturnsDataHomePath()
     {
         // Arrange

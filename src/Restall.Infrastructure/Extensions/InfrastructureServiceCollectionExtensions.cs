@@ -80,7 +80,8 @@ public static class InfrastructureServiceCollectionExtensions
             .AddSingleton<IGameScanner, UbisoftScanner>()
             .AddSingleton<IGameScanner, EAScanner>()
             .AddSingleton<IGameScanner, XboxScanner>()
-            .AddSingleton<IGameScanner, CustomFolderScanner>();
+            .AddSingleton<IGameScanner, CustomFolderScanner>()
+            .AddSingleton<IGameScanner, HeroicScanner>();
 
 
     private static IServiceCollection ConfigureLogging(this IServiceCollection services)

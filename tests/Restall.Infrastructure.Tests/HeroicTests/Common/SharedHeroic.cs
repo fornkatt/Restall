@@ -12,6 +12,15 @@ public static class SharedHeroic
     public static string ReadInstalledBlockArray(string key, params string[] entries) =>
         ReadHeroicBlock($$"""{{key}}: [ {{string.Join(", ", entries)}} ]""");
 
-
+    public static string LibraryEntry(string appName, string title) =>
+        $$"""{ "app_name": "{{appName}}", "title": "{{title}}" }""";
+    public static string EpicInstalledEntry(string appName, string installPath, bool isDlc = false)
+        => $$"""
+             "{{appName}}": { "app_name": "{{appName}}",
+             "install_path": "{{installPath}}",
+             "is_dlc": {{(isDlc ? "true" : "false")}} }
+             """;
+    public static string GOGInstalledEntry(string appName, string installPath, bool isDlc = false) =>
+        $$"""{ "appName": "{{appName}}", "install_path": "{{installPath}}", "is_dlc": {{(isDlc ? "true" : "false")}} }""";
 }
 

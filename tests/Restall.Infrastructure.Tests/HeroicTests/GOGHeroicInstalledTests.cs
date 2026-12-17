@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Johan Lager & Kristofer Sell & Filip Klaic
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+using Restall.Application.Common.Enums;
 using Restall.Domain.Entities;
 using Restall.Infrastructure.Scanners.Heroic;
 using Restall.Infrastructure.Tests.HeroicTests.Common;
@@ -21,7 +22,8 @@ public class GOGHeroicInstalledTests
         var result = HeroicInstalledParser.InstalledParser(json, Game.Platform.GOG);
 
         //Assert
-        var actual = Assert.Single(result);
+        Assert.True(result.IsSuccess, result.Message);
+        var actual = Assert.Single(result.Value!);
         Assert.Equal("1207659037", actual.AppName);
     }
 
@@ -38,7 +40,8 @@ public class GOGHeroicInstalledTests
         var result = HeroicInstalledParser.InstalledParser(json, Game.Platform.GOG);
 
         //Assert
-        var actual = Assert.Single(result);
+        Assert.True(result.IsSuccess, result.Message);
+        var actual = Assert.Single(result.Value!);
         Assert.False(actual.IsDlc);
     }
 
@@ -54,7 +57,8 @@ public class GOGHeroicInstalledTests
         var result = HeroicInstalledParser.InstalledParser(json, Game.Platform.GOG);
 
         //Assert
-        var actual = Assert.Single(result);
+        Assert.True(result.IsSuccess, result.Message);
+        var actual = Assert.Single(result.Value!);
         Assert.Empty(actual.AppName);
     }
 
@@ -69,8 +73,22 @@ public class GOGHeroicInstalledTests
         var result = HeroicInstalledParser.InstalledParser(json, Game.Platform.GOG);
 
         //Assert
-        var actual = Assert.Single(result);
+        Assert.True(result.IsSuccess, result.Message);
+        var actual = Assert.Single(result.Value!);
         Assert.Empty(actual.InstallPath);
+    }
+
+    [Fact]
+    public void InstalledParser_InvalidJson_ReturnsJsonParseFailure()
+    {
+        // Arrange
+        const string json = "installed.jso";
+        // Act
+        var result = HeroicInstalledParser.InstalledParser(json, Game.Platform.GOG);
+
+        // Assert
+        Assert.False(result.IsSuccess);
+        Assert.Equal(ErrorType.JsonParseFailure, result.ErrorType);
     }
 
 }

@@ -75,6 +75,9 @@
       <Compile Update="Services\GameExecutableReader.Logging.cs">
         <DependentUpon>GameExecutableReader.cs</DependentUpon>
       </Compile>
+      <Compile Update="Scanners\HeroicScanner.Logging.cs">
+        <DependentUpon>HeroicScanner.cs</DependentUpon>
+      </Compile>
     </ItemGroup>
 
     <ItemGroup>

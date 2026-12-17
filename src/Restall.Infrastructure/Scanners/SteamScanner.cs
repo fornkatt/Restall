@@ -40,6 +40,8 @@ internal sealed partial class SteamScanner : IGameScanner
     }
 
     public GameSource Source => GameSource.Steam;
+
+    private const Game.Platform Platform = Game.Platform.Steam;
     public SourceAvailability CheckAvailability() => GameScanHelper.GetPathAvailability(FindSteamRoot());
 
     public Task<Result<ImmutableArray<ScannedGame>>> ScanAsync(CancellationToken cancellationToken = default) =>
@@ -151,7 +153,7 @@ internal sealed partial class SteamScanner : IGameScanner
             }
 
             games.AddRange(GameExpander.ExpandCollection(
-                new ScannedGame(name, rootPath, Game.Platform.Steam, appId)));
+                new ScannedGame(name, rootPath, Platform, appId)));
         }
 
         if (skippedCount > 0)
