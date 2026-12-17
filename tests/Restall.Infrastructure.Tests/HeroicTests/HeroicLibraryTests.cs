@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 using Restall.Domain.Entities;
-using Restall.Infrastructure.Scanners.Heroic;
+using Restall.Infrastructure.Scanners.Parsers;
 using Restall.Infrastructure.Tests.HeroicTests.Common;
 
 namespace Restall.Infrastructure.Tests.HeroicTests;

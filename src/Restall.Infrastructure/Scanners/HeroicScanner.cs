@@ -9,7 +9,7 @@ using Restall.Application.Interfaces.Driven;
 using Restall.Domain.Entities;
 using Restall.Infrastructure.DTOs;
 using Restall.Infrastructure.Helpers;
-using Restall.Infrastructure.Scanners.Heroic;
+using Restall.Infrastructure.Scanners.Parsers;
 using System.Collections.Immutable;
 
 namespace Restall.Infrastructure.Scanners;

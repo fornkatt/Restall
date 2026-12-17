@@ -7,103 +7,121 @@ using Restall.Application.Common.Enums;
 using Restall.Application.DTOs.GameScanDTOs;
 using Restall.Application.Interfaces.Driven;
 using Restall.Domain.Entities;
+using Restall.Infrastructure.DTOs;
 using Restall.Infrastructure.Helpers;
+using Restall.Infrastructure.Scanners.Parsers;
 using System.Collections.Immutable;
-using System.Text.Json;
+
 
 
 namespace Restall.Infrastructure.Scanners;
 
-// TODO: surface Result/Result<T> in applicable methods. Use ErrorType, log at call-site if appropriate
+
 internal sealed partial class EpicScanner : IGameScanner
 {
     private const string EpicManifestPrefix = "*.item";
+    private const string EpicFolderName = "Epic";
+    private const string LauncherFolderName = "EpicGamesLauncher";
+    private const string DataFolderName = "Data";
+    private const string ManiFestsFolderName = "Manifests";
+
     private readonly ILogger<EpicScanner> _logger;
-    private readonly IPathService _pathService;
+    private readonly HostFolders _hostFolders;
 
     public EpicScanner(
         ILogger<EpicScanner> logger,
-        IPathService pathService)
+        HostFolders hostFolders)
     {
         _logger = logger;
-        _pathService = pathService;
+        _hostFolders = hostFolders;
     }
 
-
     public GameSource Source => GameSource.EpicGamesLauncher;
-    public SourceAvailability CheckAvailability() => SourceAvailability.Found();
+    public SourceAvailability CheckAvailability() => GameScanHelper.GetPathAvailability(FindManifestsFolder());
 
     public Task<Result<ImmutableArray<ScannedGame>>> ScanAsync(CancellationToken cancellationToken = default) =>
-        Task.Run(ScanEpic, cancellationToken);
+        Task.Run(() => ScanEpicLibrary(FindManifestsFolder()), cancellationToken);
 
+    private string FindManifestsFolder() =>
+        Path.Combine(_hostFolders.ProgramData, EpicFolderName, LauncherFolderName, DataFolderName, ManiFestsFolderName);
 
     private const Game.Platform Platform = Game.Platform.Epic;
 
-    private Result<ImmutableArray<ScannedGame>> ScanEpic()
+    private Result<ImmutableArray<ScannedGame>> ScanEpicLibrary(string manifestDir)
     {
         List<ScannedGame> games = [];
-        var epicInstalledPath = _pathService.GetEpicInstallPath();
-        if (OperatingSystem.IsWindows() && Directory.Exists(epicInstalledPath))
-            games.AddRange(ScanEpicLibrary(epicInstalledPath));
+        var skippedCount = 0;
+        var filesResult = GameScanHelper.GetFiles(manifestDir, EpicManifestPrefix);
+        if (!filesResult.IsSuccess)
+            return Result<ImmutableArray<ScannedGame>>.Error(filesResult.Message, filesResult.ErrorType,
+                filesResult.Exception);
 
+        foreach (var file in filesResult.Value!)
+        {
+            var item = Path.GetFileNameWithoutExtension(file);
+            var contentResult = GameScanHelper.ReadAllText(file);
+            if (!contentResult.IsSuccess)
+            {
+                LogEpicManifestScanFailure(file, contentResult.Exception!);
+                skippedCount++;
+                continue;
+            }
+
+            var manifestResult = EpicManifestParser.ManifestParser(contentResult.Value!);
+            if (!manifestResult.IsSuccess)
+            {
+                LogEpicManifestScanFailure(file, manifestResult.Exception!);
+                skippedCount++;
+                continue;
+            }
+
+            var manifest = manifestResult.Value!;
+
+            if (string.IsNullOrEmpty(manifest.DisplayName))
+            {
+                LogEpicGameNameNotFound(file, item);
+                skippedCount++;
+                continue;
+            }
+
+            var installPath = GameScanHelper.NormalizePath(manifest.InstallLocation);
+
+            if (string.IsNullOrEmpty(installPath))
+            {
+                LogEpicGameInstallPathNotFound(manifest.DisplayName, item);
+                skippedCount++;
+                continue;
+            }
+
+            var installPresence = GameScanHelper.GetPathAvailability(installPath).Presence;
+            if (installPresence is SourcePresence.NotFound)
+            {
+                LogEpicGameInstallFolderNotFound(installPath, manifest.DisplayName, item);
+                continue;
+            }
+
+            if (installPresence is SourcePresence.AccessDenied)
+            {
+                skippedCount++;
+                continue;
+            }
+
+            if (GameScanHelper.NonGame(installPath)) continue;
+
+            games.Add(new ScannedGame(
+                manifest.DisplayName,
+                installPath,
+                Platform,
+                manifest.AppName
+            ));
+        }
+
+        if (skippedCount > 0)
+            return Result<ImmutableArray<ScannedGame>>.Partial([.. games],
+                warningType: WarningType.GameScanEntriesSkipped);
 
         return Result<ImmutableArray<ScannedGame>>.Success([.. games]);
     }
 
-    private List<ScannedGame> ScanEpicLibrary(string manifestDir)
-    {
-        List<ScannedGame> games = [];
 
-        foreach (var file in Directory.GetFiles(manifestDir, "*.item"))
-        {
-            var item = Path.GetFileNameWithoutExtension(file);
-
-            try
-            {
-                var json = File.ReadAllText(file);
-                using var doc = JsonDocument.Parse(json);
-                var root = doc.RootElement;
-
-                var name = GameScanHelper.ReadJsonString(root, "DisplayName");
-                var rootPath = GameScanHelper.ReadJsonString(root, "InstallLocation");
-                var appName = GameScanHelper.ReadJsonString(root, "AppName");
-
-
-                if (string.IsNullOrEmpty(name))
-                {
-                    LogEpicGameNameNotFound(file, item);
-                    continue;
-                }
-
-                var installPath = GameScanHelper.NormalizePath(rootPath);
-
-                if (string.IsNullOrEmpty(installPath))
-                {
-                    LogEpicGameInstallPathNotFound(name, item);
-                    continue;
-                }
-
-                if (!Directory.Exists(installPath))
-                {
-                    LogEpicGameInstallFolderNotFound(installPath, name, item);
-                    continue;
-                }
-
-                if (GameScanHelper.NonGame(installPath)) continue;
-
-                games.Add(new ScannedGame(
-                    name,
-                    installPath,
-                    Platform,
-                    appName
-                ));
-            }
-            catch (Exception ex)
-            {
-                LogEpicManifestScanFailure(file, ex);
-            }
-        }
-
-        return games;
-    }
 }

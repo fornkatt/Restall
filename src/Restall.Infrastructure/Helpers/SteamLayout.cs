@@ -33,7 +33,7 @@ internal static class SteamLayout
     private const string InstallPathValueName = "InstallPath";
     private const string DotSteamPath = ".steam/steam";
     private const string SnapPath = "snap/steam/common/.local/share/Steam";
-    private const string FlatpakPath = ".var/app/com.valvesoftware.Steam/.local/share/Steam";
+    private const string FlatpakPath = ".var/app/com.valvesoftware.Steam/.steam/steam";
     private const string DataHomeFolderName = "Steam";
 
     internal static string FindRoot(HostFolders hostFolders, IRegistryReader registryReader)

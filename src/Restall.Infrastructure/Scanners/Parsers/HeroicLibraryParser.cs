@@ -4,12 +4,11 @@
 using Restall.Application.Common;
 using Restall.Application.Common.Enums;
 using Restall.Domain.Entities;
-using Restall.Infrastructure.DTOs.Heroic;
+using Restall.Infrastructure.DTOs.Scanners;
 using Restall.Infrastructure.Helpers;
 using System.Text.Json;
 
-
-namespace Restall.Infrastructure.Scanners.Heroic;
+namespace Restall.Infrastructure.Scanners.Parsers;
 
 internal static class HeroicLibraryParser
 {

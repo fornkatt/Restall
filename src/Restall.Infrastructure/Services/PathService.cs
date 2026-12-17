@@ -24,9 +24,6 @@ internal sealed class PathService : IPathService
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), AppName);
 
 
-    private static readonly string s_commonAppDataDirectory =
-        Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData);
-
     private readonly string _defaultLogPath = Path.Combine(s_baseDirectory, "Logs");
     private readonly string _reShadeCacheBaseDir = Path.Combine(s_baseDirectory, CacheFolderName, "ReShade");
 
@@ -42,9 +39,6 @@ internal sealed class PathService : IPathService
     public string GetArtworkCacheDirectory() => _artworkCacheBaseDir;
     public string GetGameArtworkCover(string slug) => Path.Combine(_artworkCacheBaseDir, slug, GameCoverFileName);
     public string GetGameArtThumbnailPath(string slug) => Path.Combine(_artworkCacheBaseDir, slug, IconFileName);
-
-    public string GetEpicInstallPath() =>
-        Path.Combine(s_commonAppDataDirectory, "Epic", "EpicGamesLauncher", "Data", "Manifests");
 
     public string GetReShadeCachePath(ReShade reShade) =>
         Path.Combine(_reShadeCacheBaseDir, reShade.BranchName.ToString(), reShade.Version!);

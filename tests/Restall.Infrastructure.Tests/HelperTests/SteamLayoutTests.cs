@@ -31,7 +31,7 @@ public class SteamLayoutTests : IDisposable
         // Arrange
         var hostFolders = CreateHostFolders();
         var expected = CreateFolder(Path.Combine(hostFolders.UserProfile, ".var", "app", "com.valvesoftware.Steam",
-            ".local", "share", "Steam"));
+            ".steam", "steam"));
         // Act
         var actual = SteamLayout.FindRoot(hostFolders, new EmptyRegistryReader());
         // Assert

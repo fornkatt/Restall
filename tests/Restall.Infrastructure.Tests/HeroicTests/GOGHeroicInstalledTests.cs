@@ -3,7 +3,7 @@
 
 using Restall.Application.Common.Enums;
 using Restall.Domain.Entities;
-using Restall.Infrastructure.Scanners.Heroic;
+using Restall.Infrastructure.Scanners.Parsers;
 using Restall.Infrastructure.Tests.HeroicTests.Common;
 
 namespace Restall.Infrastructure.Tests.HeroicTests;
