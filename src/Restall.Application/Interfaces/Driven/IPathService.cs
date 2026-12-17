@@ -20,8 +20,6 @@ public interface IPathService
     string GetGameArtworkCover(string slug);
     string GetGameArtThumbnailPath(string slug);
 
-    string GetEpicInstallPath();
-
     string GetDefaultLogPath();
 
     string GetCustomGameFoldersFilePath();

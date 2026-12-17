@@ -19,7 +19,7 @@ namespace Restall.Infrastructure.Scanners;
 
 internal sealed partial class EpicScanner : IGameScanner
 {
-    private const string EpicManifestPrefix = "*.item";
+    private const string EpicManifestSearchPattern = "*.item";
     private const string EpicFolderName = "Epic";
     private const string LauncherFolderName = "EpicGamesLauncher";
     private const string DataFolderName = "Data";
@@ -51,7 +51,7 @@ internal sealed partial class EpicScanner : IGameScanner
     {
         List<ScannedGame> games = [];
         var skippedCount = 0;
-        var filesResult = GameScanHelper.GetFiles(manifestDir, EpicManifestPrefix);
+        var filesResult = GameScanHelper.GetFiles(manifestDir, EpicManifestSearchPattern);
         if (!filesResult.IsSuccess)
             return Result<ImmutableArray<ScannedGame>>.Error(filesResult.Message, filesResult.ErrorType,
                 filesResult.Exception);
