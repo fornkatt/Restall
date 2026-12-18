@@ -3,28 +3,46 @@
 
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Restall.Application.DTOs.ReShadeDTOs;
+using Restall.Application.Interfaces.Driving;
 using Restall.Domain.Common.Enums;
-using Restall.Domain.Entities;
 using Restall.UI.DTOs;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 
 namespace Restall.UI.ViewModels.Dialogs;
 
 public sealed partial class ReShadeInstallDialogViewModel : ObservableObject
 {
+    private readonly IOpenWebLinkUseCase _openWebLinkUseCase;
+    private readonly Uri? _lookupLinkUrl;
+
     public ReShadeInstallDialogViewModel(
+        IOpenWebLinkUseCase openWebLinkUseCase,
         IReadOnlyList<string> availableVersions,
         Architecture recommendedArchitecture,
-        string recommendedArchitectureHintText
+        string recommendedArchitectureHintText,
+        ReShadeFilenameRecommendation filenameRecommendation
     )
     {
+        _openWebLinkUseCase = openWebLinkUseCase;
+        _lookupLinkUrl = filenameRecommendation.LookupLink?.Url;
+
         AvailableVersions = availableVersions;
         RecommendedArchitectureHintText = recommendedArchitectureHintText;
+        RecommendedFilenameHintText = filenameRecommendation.HintText;
+        LookupLinkLabel = filenameRecommendation.LookupLink?.Label;
+        ApiOptions = filenameRecommendation.ApiOptions;
+        AdvancedOptions = filenameRecommendation.AdvancedOptions;
         SelectedVersion = availableVersions.FirstOrDefault();
-        SelectedFilenameOption = FileNameOptions.FirstOrDefault();
-        SelectedExtensionOption = ExtensionOptions.FirstOrDefault();
+
+        if (AdvancedOptions.Contains(filenameRecommendation.Option))
+            SelectedAdvancedOption = filenameRecommendation.Option;
+        else
+            SelectedApiOption = filenameRecommendation.Option;
+
         Is32BitSelected = recommendedArchitecture == Architecture.X32;
         IsVersionExpanded = true;
     }
@@ -35,70 +53,66 @@ public sealed partial class ReShadeInstallDialogViewModel : ObservableObject
 
     public string RecommendedArchitectureHintText { get; }
 
-    public IReadOnlyList<ReShadeFileNameOption> FileNameOptions { get; } =
-        ReShade.FullFileName
-            .Select(kv => new ReShadeFileNameOption(kv.Key, kv.Value))
-            .ToList();
+    public string RecommendedFilenameHintText { get; }
 
-    public IReadOnlyList<ReShadeExtensionOption> ExtensionOptions { get; } =
-        ReShade.Extension
-            .Select(kv => new ReShadeExtensionOption(kv.Key, kv.Value))
-            .ToList();
+    public string? LookupLinkLabel { get; }
 
-    [ObservableProperty]
-    public partial bool IsVersionExpanded { get; set; }
+    public string? LookupLinkAddress => _lookupLinkUrl?.AbsoluteUri;
 
-    [ObservableProperty]
-    public partial bool IsFilenameExpanded { get; set; }
+    public bool HasLookupLink => _lookupLinkUrl is not null;
 
-    [ObservableProperty]
-    public partial bool IsExtensionExpanded { get; set; }
+    [ObservableProperty] public partial string? LookupLinkStatus { get; private set; }
+
+    public IReadOnlyList<ReShadeFilenameOption> ApiOptions { get; }
+
+    public IReadOnlyList<ReShadeFilenameOption> AdvancedOptions { get; }
+
+    [ObservableProperty] public partial bool IsVersionExpanded { get; set; }
+
+    [ObservableProperty] public partial bool IsFilenameExpanded { get; set; }
+
+    [ObservableProperty] public partial bool IsAdvancedExpanded { get; set; }
 
     partial void OnIsVersionExpandedChanged(bool value)
     {
         if (value)
-        {
             IsFilenameExpanded = false;
-            IsExtensionExpanded = false;
-        }
     }
 
     partial void OnIsFilenameExpandedChanged(bool value)
     {
-        if (value)
-        {
-            IsVersionExpanded = false;
-            IsExtensionExpanded = false;
-        }
-    }
+        if (!value)
+            return;
 
-    partial void OnIsExtensionExpandedChanged(bool value)
-    {
-        if (value)
-        {
-            IsVersionExpanded = false;
-            IsFilenameExpanded = false;
-        }
+        IsVersionExpanded = false;
+        IsAdvancedExpanded = SelectedAdvancedOption is not null;
     }
 
     partial void OnSelectedVersionChanged(string? value)
     {
-        if (value is null) return;
+        if (value is null)
+            return;
+
         IsVersionExpanded = false;
         IsFilenameExpanded = true;
     }
 
-    partial void OnSelectedFilenameOptionChanged(ReShadeFileNameOption? value)
+    partial void OnSelectedApiOptionChanged(ReShadeFilenameOption? value)
     {
-        if (value is null) return;
+        if (value is null)
+            return;
+
+        SelectedAdvancedOption = null;
         IsFilenameExpanded = false;
-        IsExtensionExpanded = true;
     }
 
-    partial void OnSelectedExtensionOptionChanged(ReShadeExtensionOption? value)
+    partial void OnSelectedAdvancedOptionChanged(ReShadeFilenameOption? value)
     {
-        if (value is null) return;
-        IsExtensionExpanded = false;
+        if (value is null)
+            return;
+
+        SelectedApiOption = null;
+        IsFilenameExpanded = false;
     }
 
     [ObservableProperty]
@@ -108,14 +122,23 @@ public sealed partial class ReShadeInstallDialogViewModel : ObservableObject
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(SelectedFilename))]
-    public partial ReShadeFileNameOption? SelectedFilenameOption { get; set; }
+    [NotifyPropertyChangedFor(nameof(SelectedFilenameLabel))]
+    [NotifyPropertyChangedFor(nameof(SelectedFilenameNotice))]
+    [NotifyPropertyChangedFor(nameof(CanConfirm))]
+    [NotifyCanExecuteChangedFor(nameof(ConfirmCommand))]
+    public partial ReShadeFilenameOption? SelectedApiOption { get; set; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(SelectedExtension))]
-    public partial ReShadeExtensionOption? SelectedExtensionOption { get; set; }
+    [NotifyPropertyChangedFor(nameof(SelectedFilename))]
+    [NotifyPropertyChangedFor(nameof(SelectedFilenameLabel))]
+    [NotifyPropertyChangedFor(nameof(SelectedFilenameNotice))]
+    [NotifyPropertyChangedFor(nameof(CanConfirm))]
+    [NotifyCanExecuteChangedFor(nameof(ConfirmCommand))]
+    public partial ReShadeFilenameOption? SelectedAdvancedOption { get; set; }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Is64BitSelected))]
+    [NotifyPropertyChangedFor(nameof(SelectedFilename))]
     public partial bool Is32BitSelected { get; set; }
 
     public bool Is64BitSelected
@@ -124,23 +147,29 @@ public sealed partial class ReShadeInstallDialogViewModel : ObservableObject
         set => Is32BitSelected = !value;
     }
 
-    public string? SelectedFilename => SelectedFilenameOption?.Display;
+    public string? SelectedFilename => SelectedFilenameOption?.GetFilename(SelectedArchitecture);
 
-    public string? SelectedExtension => SelectedExtensionOption?.Display;
+    public string? SelectedFilenameLabel => SelectedFilenameOption?.Label;
+
+    public string? SelectedFilenameNotice => SelectedFilenameOption?.Notice;
 
     public bool WasConfirmed { get; private set; }
 
     public bool CanConfirm => SelectedVersion is not null
-                              && SelectedFilenameOption is not null
-                              && SelectedExtensionOption is not null;
+                              && SelectedFilenameOption is not null;
+
+    private ReShadeFilenameOption? SelectedFilenameOption => SelectedApiOption ?? SelectedAdvancedOption;
+
+    private Architecture SelectedArchitecture => Is32BitSelected
+        ? Architecture.X32
+        : Architecture.X64;
 
     public ReShadeInstallSelectionDto? BuildResult() =>
         CanConfirm
             ? new ReShadeInstallSelectionDto(
                 SelectedVersion!,
-                SelectedFilenameOption!.Value,
-                SelectedExtensionOption!.Value,
-                Is32BitSelected ? Architecture.X32 : Architecture.X64
+                SelectedFilename!,
+                SelectedArchitecture
             )
             : null;
 
@@ -154,7 +183,14 @@ public sealed partial class ReShadeInstallDialogViewModel : ObservableObject
     [RelayCommand]
     private void Cancel() => CloseRequested?.Invoke(this, EventArgs.Empty);
 
-    public record ReShadeFileNameOption(ReShade.Filename Value, string Display);
+    [RelayCommand]
+    private async Task OpenLookupLinkAsync()
+    {
+        if (_lookupLinkUrl is null)
+            return;
 
-    public record ReShadeExtensionOption(ReShade.FileExtension Value, string Display);
+        var response = await Task.Run(() => _openWebLinkUseCase.Execute(_lookupLinkUrl));
+
+        LookupLinkStatus = response.IsSuccess ? null : response.Message;
+    }
 }

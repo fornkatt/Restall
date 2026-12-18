@@ -34,7 +34,7 @@ public static class InfrastructureServiceCollectionExtensions
             .AddSingleton<IEngineDetectionService, EngineDetectionService>()
             .AddSingleton<IGameDetectionService, GameDetectionService>()
             .AddSingleton<IModDetectionService, ModDetectionService>()
-            .AddSingleton<IGameExecutableReader, GameExecutableReader>();
+            .AddSingleton<IGameNativeBinaryReader, GameNativeBinaryReader>();
 
         services
             .AddSingleton<IGameIconService, GameIconService>()

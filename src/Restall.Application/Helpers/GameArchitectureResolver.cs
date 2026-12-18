@@ -18,8 +18,6 @@ internal static class GameArchitectureResolver
 
         foreach (var executable in executables)
         {
-            if (IsNonGameExecutable(executable))
-                continue;
             if (sharedArchitecture is not null && sharedArchitecture != executable.Architecture)
                 return null;
 
@@ -36,7 +34,7 @@ internal static class GameArchitectureResolver
 
         foreach (var executable in executables)
         {
-            if (IsNonGameExecutable(executable) || !executable.ImportsGraphicsLibrary)
+            if (!executable.ImportsGraphicsLibrary)
                 continue;
             if (sharedArchitecture is not null && sharedArchitecture != executable.Architecture)
                 return null;
@@ -46,7 +44,4 @@ internal static class GameArchitectureResolver
 
         return sharedArchitecture;
     }
-
-    private static bool IsNonGameExecutable(GameExecutable executable) =>
-        GameExecutableFilter.NonGameExecutable(Path.GetFileNameWithoutExtension(executable.Filename));
 }

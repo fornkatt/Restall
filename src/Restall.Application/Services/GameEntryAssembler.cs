@@ -49,11 +49,15 @@ public sealed partial class GameEntryAssembler
             match);
         var architecture = knownArchitecture ?? DefaultArchitecture;
         var architectureHintText = GetRecommendedArchitectureHintText(knownArchitecture);
+        var pcGamingWikiLink = PCGamingWikiLinkBuilder.CreateGameLink(game.Name, game.PlatformName, game.PlatformId);
+        var reShadeFilenameRecommendation = ReShadeFilenameRecommender.Recommend(game.ReShade,
+            game.DetectedGraphicsApiFamily, game.MayUseD3D9, pcGamingWikiLink);
         var renoDXEntry = RenoDXEntryBuilder.Build(game.RenoDX, game.HasReShade, game.EngineName, architecture,
             match, renoDXModDatabase.IsGameModListLoaded, snapshot, nightlies);
         var reShadeUpdate = game.ReShade is null ? null : _updateCheckService.CheckReShadeUpdate(game.ReShade);
 
-        return new GameEntry(game, architecture, architectureHintText, renoDXEntry, reShadeUpdate);
+        return new GameEntry(game, architecture, architectureHintText, reShadeFilenameRecommendation, renoDXEntry,
+            reShadeUpdate);
     }
 
     private static string GetRecommendedArchitectureHintText(Architecture? knownArchitecture) =>

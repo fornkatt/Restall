@@ -229,7 +229,9 @@ public sealed partial class ModViewModel : ViewModelBase
             return;
 
         var selection = await _modSelectionDialogService.ShowReShadeInstallDialogAsync(
-            gameEntry.RecommendedArchitecture, gameEntry.RecommendedArchitectureHintText);
+            gameEntry.RecommendedArchitecture,
+            gameEntry.RecommendedArchitectureHintText,
+            gameEntry.ReShadeFilenameRecommendation);
 
         if (selection is null)
             return;
@@ -239,7 +241,7 @@ public sealed partial class ModViewModel : ViewModelBase
             SelectedReShadeBranch,
             selection.Architecture,
             selection.Version,
-            ReShade.GetFileName(selection.Filename, selection.FileExtension)
+            selection.Filename
         );
 
         await ExecuteReShadeActionAsync(p => _modManagementFacade.InstallOrUpdateReShadeAsync(request, p));
