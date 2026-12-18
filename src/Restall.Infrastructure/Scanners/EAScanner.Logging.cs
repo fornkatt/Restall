@@ -12,9 +12,9 @@ internal sealed partial class EAScanner
         Message = "Failed to scan EA library: \"{SubKey}\"")]
     private partial void LogEAScanFailure(string subKey, Exception ex);
 
-    [LoggerMessage(EventId = 1601, Level = LogLevel.Warning,
-        Message = "Could not find the directory for the game from EA App: \"{DisplayName}\" in \"{SubKey}\"")]
-    private partial void LogEAInstallDirectoryNotFound(string displayName, string subKey);
+    [LoggerMessage(EventId = 1601, Level = LogLevel.Debug,
+        Message = "Could not find install path for the game \"{SubKey}\" in \"{KeyPath}\"")]
+    private partial void LogEAInstallPathNotFound(string subKey, string keyPath);
 
     [LoggerMessage(EventId = 1602, Level = LogLevel.Warning,
         Message = "Display name for \"{SubName}\" in EA Scanner is empty")]

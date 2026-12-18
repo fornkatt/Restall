@@ -7,27 +7,53 @@ using Restall.Application.Common.Enums;
 using Restall.Application.DTOs.GameScanDTOs;
 using Restall.Application.Interfaces.Driven;
 using Restall.Domain.Entities;
+using Restall.Infrastructure.DTOs;
 using Restall.Infrastructure.Helpers;
+using Restall.Infrastructure.Interfaces;
 using System.Collections.Immutable;
-using System.Runtime.Versioning;
+
 
 namespace Restall.Infrastructure.Scanners;
 
-// TODO: surface Result/Result<T> in applicable methods. Use ErrorType, log at call-site if appropriate
-// TODO(logging-refactor): just swap the logging implementations
 internal sealed partial class EAScanner : IGameScanner
 {
+    private static readonly string[] s_publisherKeys = ["Full Circle", "Maxis", "Respawn", "Bioware"];
+    private static readonly string[] s_registryViews = [@"SOFTWARE\", @"SOFTWARE\WOW6432Node\"];
+
+    private static readonly string[] s_installDirValueNames =
+        ["Install Dir", "InstallDir", "Install Directory"];
+
+    private const string EADesktopKeyPath = @"SOFTWARE\WOW6432Node\Electronic Arts\EA Desktop";
+    private const string InstallLocationValueName = "InstallLocation";
+    private const string DisplayNameValueName = "DisplayName";
+
     private readonly ILogger<EAScanner> _logger;
+    private readonly IRegistryReader _registryReader;
 
     public EAScanner(
-        ILogger<EAScanner> logger
+        ILogger<EAScanner> logger,
+        IRegistryReader registryReader
     )
     {
         _logger = logger;
+        _registryReader = registryReader;
     }
 
     public GameSource Source => GameSource.EAApp;
-    public SourceAvailability CheckAvailability() => SourceAvailability.Found();
+
+    public SourceAvailability CheckAvailability()
+    {
+        var keyResult = _registryReader.ReadLocalMachineKey(EADesktopKeyPath);
+        if (!keyResult.IsSuccess)
+            return keyResult.ErrorType is ErrorType.PermissionDenied
+                ? SourceAvailability.AccessDenied(EADesktopKeyPath, keyResult.Exception!)
+                : SourceAvailability.Found(EADesktopKeyPath);
+        var installLocation = GameScanHelper.NormalizePath(
+            GameScanHelper.GetStringValue(keyResult, InstallLocationValueName));
+        return installLocation is null
+            ? SourceAvailability.NotFound(EADesktopKeyPath)
+            : GameScanHelper.GetPathAvailability(installLocation);
+    }
 
     public Task<Result<ImmutableArray<ScannedGame>>> ScanAsync(CancellationToken cancellationToken = default) =>
         Task.Run(ScanEA, cancellationToken);
@@ -37,57 +63,93 @@ internal sealed partial class EAScanner : IGameScanner
     private Result<ImmutableArray<ScannedGame>> ScanEA()
     {
         List<ScannedGame> games = [];
-        if (OperatingSystem.IsWindows())
-            games.AddRange(ScanEALibrary());
-        return Result<ImmutableArray<ScannedGame>>.Success([.. games]);
-    }
-
-
-    //TODO: SEPARATE SCANLIBRARY FOR EA, GOG AND UBISOFT. ALSO INCLUDE MANY REGISTRY KEYS THROUGH MANIFEST
-    //TODO: ADD PUBLISH KEYS HELPER/MANIFEST TO INCLUDE MANY DIFFERENT REGEDITS
-    [SupportedOSPlatform("windows")]
-    private List<ScannedGame> ScanEALibrary()
-    {
-        List<ScannedGame> games = [];
-        using var key = GameScanHelper.GetOpenRegistryKey(@"\EA Games");
-        if (key is null) return [];
-
-        foreach (var subName in key.GetSubKeyNames())
+        var entriesSkipped = false;
+        foreach (var publisher in s_publisherKeys)
         {
-            try
+            foreach (var view in s_registryViews)
             {
-                using var gameKey = key.OpenSubKey(subName);
-                if (gameKey is null) continue;
-
-                var displayName = GameScanHelper.GetRegistryValue(gameKey, "DisplayName") ?? subName;
-
-                if (string.IsNullOrEmpty(displayName))
+                var publisherResult = ScanEALibrary(view + publisher);
+                if (!publisherResult.IsSuccess)
                 {
-                    LogEAGameDisplayNameEmpty(subName);
+                    entriesSkipped = true;
                     continue;
                 }
 
-                var installDir = GameScanHelper.NormalizePath(
-                    GameScanHelper.GetRegistryValue(gameKey, "Install Dir", "InstallLocation", "InstallDir"));
-
-                if (string.IsNullOrEmpty(installDir) || !Directory.Exists(installDir))
-                {
-                    LogEAInstallDirectoryNotFound(displayName, subName);
-                    continue;
-                }
-
-                games.Add(new ScannedGame(
-                    displayName,
-                    installDir,
-                    Platform,
-                    subName));
-            }
-            catch (Exception ex)
-            {
-                LogEAScanFailure(subName, ex);
+                games.AddRange(publisherResult.Value);
+                if (publisherResult.IsPartial)
+                    entriesSkipped = true;
             }
         }
 
-        return games;
+        if (entriesSkipped)
+            return Result<ImmutableArray<ScannedGame>>.Partial([.. games],
+                warningType: WarningType.GameScanEntriesSkipped);
+
+        return Result<ImmutableArray<ScannedGame>>.Success([.. games]);
     }
+
+    private Result<ImmutableArray<ScannedGame>> ScanEALibrary(string keyPath)
+    {
+        List<ScannedGame> games = [];
+        var skippedCount = 0;
+        var keyResult = _registryReader.ReadLocalMachineKey(keyPath);
+        if (!keyResult.IsSuccess)
+        {
+            LogEAScanFailure(keyPath, keyResult.Exception!);
+            return Result<ImmutableArray<ScannedGame>>.Error(keyResult.Message, keyResult.ErrorType,
+                keyResult.Exception);
+        }
+
+        if (keyResult.Value is null)
+            return Result<ImmutableArray<ScannedGame>>.Success([]);
+
+        foreach (var gameKey in keyResult.Value.SubKeys)
+        {
+            var installDir = FindInstallDir(gameKey);
+
+            if (installDir is null)
+            {
+                LogEAInstallPathNotFound(gameKey.Name, keyPath);
+                continue;
+            }
+
+            var displayName = gameKey.StringValues.GetValueOrDefault(DisplayNameValueName);
+
+            if (string.IsNullOrEmpty(displayName))
+            {
+                LogEAGameDisplayNameEmpty(gameKey.Name);
+                skippedCount++;
+                continue;
+            }
+
+            var installPresence = GameScanHelper.GetPathAvailability(installDir).Presence;
+            if (installPresence is SourcePresence.NotFound)
+            {
+                continue;
+            }
+
+            if (installPresence is SourcePresence.AccessDenied)
+            {
+                skippedCount++;
+                continue;
+            }
+
+            games.Add(new ScannedGame(
+                displayName,
+                installDir,
+                Platform,
+                gameKey.Name));
+        }
+
+        if (skippedCount > 0)
+            return Result<ImmutableArray<ScannedGame>>.Partial([.. games],
+                warningType: WarningType.GameScanEntriesSkipped);
+
+        return Result<ImmutableArray<ScannedGame>>.Success([.. games]);
+    }
+
+    private static string? FindInstallDir(RegistryKeySnapshot gameKey) =>
+        s_installDirValueNames
+            .Select(name => GameScanHelper.NormalizePath(gameKey.StringValues.GetValueOrDefault(name)))
+            .FirstOrDefault(path => path is not null);
 }

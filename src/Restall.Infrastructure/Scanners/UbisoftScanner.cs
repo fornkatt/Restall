@@ -15,15 +15,15 @@ namespace Restall.Infrastructure.Scanners;
 
 internal sealed partial class UbisoftScanner : IGameScanner
 {
-    private readonly ILogger<UbisoftScanner> _logger;
-    private readonly IRegistryReader _registryReader;
-
     private const string InstallsKeyPath = @"SOFTWARE\WOW6432Node\Ubisoft\Launcher\Installs";
     private const string UninstallKeyPrefix =
         @"SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\Uplay Install ";
 
     private const string DisplayNameValueName = "DisplayName";
     private const string InstallDirValueName = "InstallDir";
+
+    private readonly ILogger<UbisoftScanner> _logger;
+    private readonly IRegistryReader _registryReader;
 
     public UbisoftScanner(
         ILogger<UbisoftScanner> logger,
