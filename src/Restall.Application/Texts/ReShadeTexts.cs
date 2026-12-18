@@ -3,7 +3,7 @@
 
 using Restall.Domain.Entities;
 
-namespace Restall.Application.Common;
+namespace Restall.Application.Texts;
 
 internal static class ReShadeTexts
 {

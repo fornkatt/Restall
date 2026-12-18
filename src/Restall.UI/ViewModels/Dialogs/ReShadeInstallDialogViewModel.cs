@@ -9,7 +9,6 @@ using Restall.Domain.Common.Enums;
 using Restall.UI.DTOs;
 using System;
 using System.Collections.Generic;
-using System.Collections.Immutable;
 using System.Linq;
 using System.Threading.Tasks;
 
@@ -35,7 +34,8 @@ public sealed partial class ReShadeInstallDialogViewModel : ObservableObject
         RecommendedArchitectureHintText = recommendedArchitectureHintText;
         RecommendedFilenameHintText = filenameRecommendation.HintText;
         LookupLinkLabel = filenameRecommendation.LookupLink?.Label;
-        ApiOptions = GetApiOptionsWith(filenameRecommendation.Option);
+        ApiOptions = filenameRecommendation.ApiOptions;
+        AdvancedOptions = filenameRecommendation.AdvancedOptions;
         SelectedVersion = availableVersions.FirstOrDefault();
 
         if (AdvancedOptions.Contains(filenameRecommendation.Option))
@@ -65,7 +65,7 @@ public sealed partial class ReShadeInstallDialogViewModel : ObservableObject
 
     public IReadOnlyList<ReShadeFilenameOption> ApiOptions { get; }
 
-    public IReadOnlyList<ReShadeFilenameOption> AdvancedOptions { get; } = ReShadeFilenameOption.AdvancedOptions;
+    public IReadOnlyList<ReShadeFilenameOption> AdvancedOptions { get; }
 
     [ObservableProperty] public partial bool IsVersionExpanded { get; set; }
 
@@ -163,17 +163,6 @@ public sealed partial class ReShadeInstallDialogViewModel : ObservableObject
     private Architecture SelectedArchitecture => Is32BitSelected
         ? Architecture.X32
         : Architecture.X64;
-
-    private static ImmutableArray<ReShadeFilenameOption> GetApiOptionsWith(ReShadeFilenameOption recommendedOption)
-    {
-        var isListed = ReShadeFilenameOption.ApiOptions.Contains(recommendedOption)
-                       || ReShadeFilenameOption.AdvancedOptions.Contains(recommendedOption);
-
-        if (isListed)
-            return ReShadeFilenameOption.ApiOptions;
-
-        return [recommendedOption, .. ReShadeFilenameOption.ApiOptions];
-    }
 
     public ReShadeInstallSelectionDto? BuildResult() =>
         CanConfirm

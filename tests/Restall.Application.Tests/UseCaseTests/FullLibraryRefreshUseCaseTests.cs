@@ -2,13 +2,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 using Microsoft.Extensions.Logging.Abstractions;
-using Restall.Application.Common;
 using Restall.Application.Common.Enums;
 using Restall.Application.DTOs;
 using Restall.Application.DTOs.RenoDXDTOs;
 using Restall.Application.Services;
 using Restall.Application.Stores;
 using Restall.Application.Tests.Fakes;
+using Restall.Application.Texts;
 using Restall.Application.UseCases;
 using Restall.Domain.Common;
 using Restall.Domain.Common.Enums;

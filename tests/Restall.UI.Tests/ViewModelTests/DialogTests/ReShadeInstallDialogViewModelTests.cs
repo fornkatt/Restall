@@ -10,8 +10,13 @@ namespace Restall.UI.Tests.ViewModelTests.DialogTests;
 
 public sealed class ReShadeInstallDialogViewModelTests
 {
+    private static readonly ReShadeFilenameOption s_apiOption = new("Test API", "test.dll", "test.dll", null);
+
+    private static readonly ReShadeFilenameOption s_externalLoaderOption =
+        new("Test loader", "ReShade64.dll", "ReShade32.dll", null);
+
     private static readonly ReShadeFilenameRecommendation s_filenameRecommendation =
-        new(ReShadeFilenameOption.ApiOptions[0], "Test filename hint", null);
+        new(s_apiOption, "Test filename hint", null, [s_apiOption], [s_externalLoaderOption]);
 
     [Fact]
     public void BuildResult_RecommendedArchitectureIsX32_ReturnsSelectionWithX32()
@@ -29,9 +34,7 @@ public sealed class ReShadeInstallDialogViewModelTests
     {
         var sut = new ReShadeInstallDialogViewModel(new FakeOpenWebLinkUseCase(), ["6.5.0"], Architecture.X32,
             "Test hint", s_filenameRecommendation)
-        {
-            Is64BitSelected = true
-        };
+        { Is64BitSelected = true };
 
         var actual = sut.BuildResult();
 
