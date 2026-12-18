@@ -90,7 +90,6 @@ It automates the detection of game installations across multiple launchers and s
 * [LUMA](https://github.com/Filoppi/Luma-Framework/wiki) mod support.
 * [ReLimiter](https://github.com/RankFTW/ReLimiter) support.
 * Remember choices in app like branch, overrides etc per game.
-* Architecture override on game card.
 * Game name matching override support.
 * Install/Exec folder override.
 * Add ability to symlink ReShade from a centralized folder and include/remove individual games from symlinking.
@@ -100,6 +99,7 @@ It automates the detection of game installations across multiple launchers and s
 * Generate .desktop file for Linux users after building.
 * Faugus support.
 * Implement manifest.
+* ~~Architecture override on game card.~~
 * ~~Add separation logic for game collections.~~
 * ~~Add support for adding custom games.~~
 * ~~Direct branch support for RenoDX (fetched from dev GH instead of RenoDX GH.).~~
