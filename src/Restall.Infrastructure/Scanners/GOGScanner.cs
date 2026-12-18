@@ -69,7 +69,7 @@ internal sealed partial class GOGScanner : IGameScanner
         {
             var values = gameKey.StringValues;
             var name = values.GetValueOrDefault(GameName);
-            var path = values.GetValueOrDefault(GamePath);
+            var path = GameScanHelper.NormalizePath(gameKey.StringValues.GetValueOrDefault(GamePath));
             var isDlc = !string.IsNullOrEmpty(values.GetValueOrDefault(DependsOn));
 
             if (isDlc) continue;
@@ -81,15 +81,14 @@ internal sealed partial class GOGScanner : IGameScanner
                 continue;
             }
 
-            var installPath = GameScanHelper.NormalizePath(path);
-            if (string.IsNullOrEmpty(installPath))
+            if (string.IsNullOrEmpty(path))
             {
                 skippedCount++;
                 LogGOGInstallPathNotFound(name, gameKey.Name);
                 continue;
             }
 
-            var installPresence = GameScanHelper.GetPathAvailability(installPath).Presence;
+            var installPresence = GameScanHelper.GetPathAvailability(path).Presence;
             if (installPresence is SourcePresence.NotFound)
             {
                 continue;
@@ -102,7 +101,7 @@ internal sealed partial class GOGScanner : IGameScanner
 
             games.Add(new ScannedGame(
                 name,
-                installPath,
+                path,
                 Platform,
                 gameKey.Name));
         }
@@ -112,7 +111,6 @@ internal sealed partial class GOGScanner : IGameScanner
                 warningType: WarningType.GameScanEntriesSkipped);
 
         return Result<ImmutableArray<ScannedGame>>.Success([.. games]);
-
     }
     private Result<RegistryKeySnapshot?> ReadGamesKey()
     {
