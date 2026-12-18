@@ -215,6 +215,8 @@ public sealed partial class FullLibraryRefreshUseCase : IFullLibraryRefreshUseCa
             if (game.DetectedGraphicsApiFamily != null)
                 LogGameGraphicsApiFamilyDetected(game.Name!, game.DetectedGraphicsApiFamily.Value);
 
+            game.MayUseD3D9 = executableFindings.MayUseD3D9;
+
             gameEntries.Add(_gameEntryAssembler.Assemble(game));
         }
 

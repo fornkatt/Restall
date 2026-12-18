@@ -37,41 +37,56 @@ internal static class ReShadeFilenameRecommender
     ];
 
     internal static ReShadeFilenameRecommendation Recommend(ReShade? installedReShade,
-        GraphicsApiFamily? detectedGraphicsApiFamily, WebLink? lookupLink)
+        GraphicsApiFamily? detectedGraphicsApiFamily, bool mayUseD3D9, WebLink? lookupLink)
     {
+        var detectedRecommendation = GetDetectedRecommendation(detectedGraphicsApiFamily);
+
         if (installedReShade is not null)
-            return GetInstalledRecommendation(installedReShade);
+            return GetInstalledRecommendation(installedReShade, detectedRecommendation?.HintText);
 
-        var defaultOption = GetApiOption(DefaultGraphicsApiFamily);
-
-        return detectedGraphicsApiFamily switch
-        {
-            null =>
-                CreateListedRecommendation(defaultOption,
-                    ReShadeTexts.GetNotDetectedHintText(defaultOption.Label), lookupLink),
-            GraphicsApiFamily.Dxgi or GraphicsApiFamily.D3D9 or GraphicsApiFamily.OpenGL =>
-                GetDetectedRecommendation(detectedGraphicsApiFamily.Value),
-            GraphicsApiFamily.D3D8 =>
-                CreateListedRecommendation(GetApiOption(GraphicsApiFamily.D3D9), ReShadeTexts.D3D8HintText,
-                    null),
-            GraphicsApiFamily.Vulkan =>
-                CreateListedRecommendation(defaultOption, ReShadeTexts.VulkanHintText, null),
-            _ => throw new UnreachableException($"No ReShade filename recommendation for graphics API family " +
-                                                $"\"{detectedGraphicsApiFamily}\"")
-        };
+        return detectedRecommendation ?? GetDefaultRecommendation(mayUseD3D9, lookupLink);
     }
 
-    private static ReShadeFilenameRecommendation GetDetectedRecommendation(GraphicsApiFamily detectedApiFamily)
+    private static ReShadeFilenameRecommendation? GetDetectedRecommendation(
+        GraphicsApiFamily? detectedGraphicsApiFamily) =>
+        detectedGraphicsApiFamily switch
+        {
+            null => null,
+            GraphicsApiFamily.Dxgi or GraphicsApiFamily.D3D9 or GraphicsApiFamily.OpenGL =>
+                GetListedApiRecommendation(detectedGraphicsApiFamily.Value),
+            GraphicsApiFamily.D3D8 =>
+                CreateListedRecommendation(GetApiOption(GraphicsApiFamily.D3D9), ReShadeTexts.D3D8HintText, null),
+            GraphicsApiFamily.Vulkan =>
+                CreateListedRecommendation(GetApiOption(DefaultGraphicsApiFamily), ReShadeTexts.VulkanHintText, null),
+            _ => throw new UnreachableException("No ReShade filename recommendation for graphics API family " +
+                                                $"\"{detectedGraphicsApiFamily}\"")
+        };
+
+    private static ReShadeFilenameRecommendation GetListedApiRecommendation(GraphicsApiFamily detectedApiFamily)
     {
         var detectedOption = GetApiOption(detectedApiFamily);
 
         return CreateListedRecommendation(detectedOption, ReShadeTexts.GetDetectedHintText(detectedOption.Label), null);
     }
 
-    private static ReShadeFilenameRecommendation GetInstalledRecommendation(ReShade installedReShade)
+    private static ReShadeFilenameRecommendation GetDefaultRecommendation(bool mayUseD3D9, WebLink? lookupLink)
+    {
+        var defaultOption = GetApiOption(DefaultGraphicsApiFamily);
+        var hintText = mayUseD3D9
+            ? ReShadeTexts.GetMayUseD3D9HintText(defaultOption.Label)
+            : ReShadeTexts.GetNotDetectedHintText(defaultOption.Label);
+
+        return CreateListedRecommendation(defaultOption, hintText, lookupLink);
+    }
+
+    private static ReShadeFilenameRecommendation GetInstalledRecommendation(ReShade installedReShade,
+        string? detectedHintText)
     {
         var installedFilename = installedReShade.SelectedFilename;
-        var hintText = ReShadeTexts.GetInstalledHintText(installedFilename);
+        var installedHintText = ReShadeTexts.GetInstalledHintText(installedFilename);
+        var hintText = detectedHintText is null
+            ? installedHintText
+            : $"{detectedHintText}\n\n{installedHintText}";
 
         var listedApiOption = s_apiOptions
             .FirstOrDefault(option => option.GetFilename(installedReShade.Arch) == installedFilename);

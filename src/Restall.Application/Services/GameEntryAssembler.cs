@@ -51,7 +51,7 @@ public sealed partial class GameEntryAssembler
         var architectureHintText = GetRecommendedArchitectureHintText(knownArchitecture);
         var pcGamingWikiLink = PCGamingWikiLinkBuilder.CreateGameLink(game.Name, game.PlatformName, game.PlatformId);
         var reShadeFilenameRecommendation = ReShadeFilenameRecommender.Recommend(game.ReShade,
-            game.DetectedGraphicsApiFamily, pcGamingWikiLink);
+            game.DetectedGraphicsApiFamily, game.MayUseD3D9, pcGamingWikiLink);
         var renoDXEntry = RenoDXEntryBuilder.Build(game.RenoDX, game.HasReShade, game.EngineName, architecture,
             match, renoDXModDatabase.IsGameModListLoaded, snapshot, nightlies);
         var reShadeUpdate = game.ReShade is null ? null : _updateCheckService.CheckReShadeUpdate(game.ReShade);

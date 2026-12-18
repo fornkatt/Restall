@@ -43,6 +43,18 @@ internal static class GameGraphicsApiFamilyResolver
         };
     }
 
+    internal static bool MayUseD3D9(ImmutableArray<GameExecutable> executables,
+        ImmutableArray<GameDll> dlls)
+    {
+        foreach (var dll in GetConfirmedD3D9Dlls(executables, dlls))
+        {
+            if (dll.Architecture != Architecture.X32)
+                return true;
+        }
+
+        return false;
+    }
+
     private static GraphicsApiFamily? ResolveFromImports(ImmutableArray<GameExecutable> executables)
     {
         var gameExecutableCount = 0;
@@ -108,22 +120,36 @@ internal static class GameGraphicsApiFamilyResolver
     private static GraphicsApiFamily? ResolveFromDlls(ImmutableArray<GameExecutable> executables,
         ImmutableArray<GameDll> dlls)
     {
-        if (!NeedsGameDlls(executables))
+        var confirmedD3D9Dlls = GetConfirmedD3D9Dlls(executables, dlls);
+
+        if (confirmedD3D9Dlls.IsEmpty)
             return null;
+
+        foreach (var dll in confirmedD3D9Dlls)
+        {
+            if (dll.Architecture != Architecture.X32)
+                return null;
+        }
+
+        return GraphicsApiFamily.D3D9;
+    }
+
+    private static ImmutableArray<GameDll> GetConfirmedD3D9Dlls(ImmutableArray<GameExecutable> executables,
+        ImmutableArray<GameDll> dlls)
+    {
+        if (!NeedsGameDlls(executables))
+            return [];
 
         var d3d9Dlls = GetD3D9Dlls(dlls);
-
-        if (d3d9Dlls.IsEmpty)
-            return null;
 
         foreach (var dll in d3d9Dlls)
         {
             if (dll.GraphicsLibrariesNamedInFile is not { Length: > 0 } namedLibraries
                 || ContainsLibraryOf(namedLibraries, GraphicsApiFamily.Dxgi))
-                return null;
+                return [];
         }
 
-        return GraphicsApiFamily.D3D9;
+        return d3d9Dlls;
     }
 
     private static ImmutableArray<GameDll> GetD3D9Dlls(ImmutableArray<GameDll> dlls)
@@ -142,8 +168,6 @@ internal static class GameGraphicsApiFamilyResolver
                 return [];
             if (!ContainsLibraryOf(importedLibraries, GraphicsApiFamily.D3D9))
                 continue;
-            if (dll.Architecture != Architecture.X32)
-                return [];
 
             d3d9Dlls.Add(dll);
         }

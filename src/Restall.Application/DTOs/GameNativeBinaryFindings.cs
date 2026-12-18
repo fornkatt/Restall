@@ -7,4 +7,5 @@ namespace Restall.Application.DTOs;
 
 public sealed record GameNativeBinaryFindings(
     Architecture? DetectedArchitecture,
-    GraphicsApiFamily? DetectedGraphicsApiFamily);
+    GraphicsApiFamily? DetectedGraphicsApiFamily,
+    bool MayUseD3D9);

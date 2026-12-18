@@ -100,6 +100,18 @@ public class GameEntryAssemblerTests
     }
 
     [Fact]
+    public void Assemble_GameMayUseD3D9_ReturnsDxgiDllAsRecommendedFilename()
+    {
+        var sut = CreateAssembler(new RenoDXCatalog(), new FakeUpdateCheckService());
+        var game = new Game { Name = "Test Game", MayUseD3D9 = true };
+
+        var actual = sut.Assemble(game);
+
+        Assert.Equal("dxgi.dll",
+            actual.ReShadeFilenameRecommendation.Option.GetFilename(actual.RecommendedArchitecture));
+    }
+
+    [Fact]
     public void Assemble_ReShadeInstalledAsVersionDll_ReturnsVersionDllAsFirstAdvancedOption()
     {
         var sut = CreateAssembler(new RenoDXCatalog(), new FakeUpdateCheckService());

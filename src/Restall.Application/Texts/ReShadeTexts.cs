@@ -32,6 +32,10 @@ internal static class ReShadeTexts
         $"Graphics API not detected, the default is {defaultApiLabel}. " +
         "Look up which one this game uses on PCGW if unsure.";
 
+    internal static string GetMayUseD3D9HintText(string defaultApiLabel) =>
+        $"Graphics API not detected, the default is {defaultApiLabel}, but this game may use {DirectX9Label}. " +
+        "Look up which one it uses on PCGW if unsure.";
+
     internal static string GetInstalledHintText(string installedFilename) =>
         $"ReShade is currently installed as {installedFilename}, which is why it's pre-selected.";
 

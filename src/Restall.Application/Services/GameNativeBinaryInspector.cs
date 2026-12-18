@@ -23,7 +23,7 @@ public sealed class GameNativeBinaryInspector
         var nonFilteredGameExecutables = _gameNativeBinaryReader.ReadGameExecutables(executableDirectory);
 
         if (nonFilteredGameExecutables is null)
-            return new GameNativeBinaryFindings(null, null);
+            return new GameNativeBinaryFindings(null, null, false);
 
         ImmutableArray<GameExecutable> gameExecutables =
             [.. nonFilteredGameExecutables.Value.Where(ge => !GameExecutableFilter.NonGameExecutable(ge))];
@@ -33,7 +33,8 @@ public sealed class GameNativeBinaryInspector
 
         return new GameNativeBinaryFindings(
             GameArchitectureResolver.Resolve(executables),
-            GameGraphicsApiFamilyResolver.Resolve(executables, dlls));
+            GameGraphicsApiFamilyResolver.Resolve(executables, dlls),
+            GameGraphicsApiFamilyResolver.MayUseD3D9(executables, dlls));
     }
 
     private ImmutableArray<GameExecutable> ReadFileTextWhereNeeded(string executableDirectory,
@@ -89,7 +90,8 @@ public sealed class GameNativeBinaryInspector
 
     private GameDll ReadFileText(string executableDirectory, GameDll dll)
     {
-        var namedLibraries = _gameNativeBinaryReader.ReadGraphicsLibrariesNamedInFile(executableDirectory, dll.Filename);
+        var namedLibraries =
+            _gameNativeBinaryReader.ReadGraphicsLibrariesNamedInFile(executableDirectory, dll.Filename);
 
         return namedLibraries is not null
             ? dll with { GraphicsLibrariesNamedInFile = namedLibraries.Value }
