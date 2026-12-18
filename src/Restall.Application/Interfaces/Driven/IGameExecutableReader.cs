@@ -1,8 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Johan Lager & Kristofer Sell & Filip Klaic
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-using Restall.Application.Common;
-using Restall.Application.Common.Enums;
 using Restall.Application.DTOs;
 using Restall.Domain.Common;
 using System.Collections.Immutable;
@@ -18,14 +16,8 @@ public interface IGameExecutableReader
     /// Managed (.NET) executables and files that aren't executables are left out.
     /// </summary>
     /// <param name="executableDirectory">The directory where the game's executable resides.</param>
-    /// <para>
-    /// Possible ResultErrors:
-    /// <br/>
-    /// <see cref="ErrorType.PermissionDenied"/>
-    /// <br/>
-    /// <see cref="ErrorType.FileSystemError"/>
-    /// </para>
-    Result<ImmutableArray<GameExecutable>> ReadGameExecutables(string executableDirectory);
+    /// <returns>The executables, or null when the folder or one of its executables can't be read.</returns>
+    ImmutableArray<GameExecutable>? ReadGameExecutables(string executableDirectory);
 
     /// <summary>
     /// Reads the native 32-bit and 64-bit DLLs that sit directly in a folder.
@@ -34,14 +26,8 @@ public interface IGameExecutableReader
     /// Managed (.NET) DLLs and files that aren't DLLs are left out.
     /// </summary>
     /// <param name="executableDirectory">The directory where the game's executable resides.</param>
-    /// <para>
-    /// Possible ResultErrors:
-    /// <br/>
-    /// <see cref="ErrorType.PermissionDenied"/>
-    /// <br/>
-    /// <see cref="ErrorType.FileSystemError"/>
-    /// </para>
-    Result<ImmutableArray<GameDll>> ReadGameDlls(string executableDirectory);
+    /// <returns>The DLLs, or null when the folder or one of its DLLs can't be read.</returns>
+    ImmutableArray<GameDll>? ReadGameDlls(string executableDirectory);
 
     /// <summary>
     /// Reads which graphics libraries an executable or DLL names anywhere in its file, not only in its import tables.
@@ -51,13 +37,7 @@ public interface IGameExecutableReader
     /// </summary>
     /// <param name="executableDirectory">The directory where the game's executable resides.</param>
     /// <param name="filename">The file name of the executable or DLL to read.</param>
-    /// <para>
-    /// Possible ResultErrors:
-    /// <br/>
-    /// <see cref="ErrorType.PermissionDenied"/>
-    /// <br/>
-    /// <see cref="ErrorType.FileSystemError"/>
-    /// </para>
-    Result<ImmutableArray<GraphicsLibrary>> ReadGraphicsLibrariesNamedInFile(string executableDirectory,
+    /// <returns>The named graphics libraries, or null when the file can't be read.</returns>
+    ImmutableArray<GraphicsLibrary>? ReadGraphicsLibrariesNamedInFile(string executableDirectory,
         string filename);
 }

@@ -22,7 +22,7 @@ public sealed class GameExecutableInspector
     {
         var nonFilteredGameExecutables = _gameExecutableReader.ReadGameExecutables(executableDirectory);
 
-        if (!nonFilteredGameExecutables.IsSuccess)
+        if (nonFilteredGameExecutables is null)
             return new GameExecutableFindings(null, null);
 
         ImmutableArray<GameExecutable> gameExecutables =
@@ -51,7 +51,7 @@ public sealed class GameExecutableInspector
             var namedLibraries = _gameExecutableReader.ReadGraphicsLibrariesNamedInFile(executableDirectory,
                 executable.Filename);
 
-            inspectedExecutables.Add(namedLibraries.IsSuccess
+            inspectedExecutables.Add(namedLibraries is not null
                 ? executable with { GraphicsLibrariesNamedInFile = namedLibraries.Value }
                 : executable);
         }
@@ -67,7 +67,7 @@ public sealed class GameExecutableInspector
 
         var gameDlls = _gameExecutableReader.ReadGameDlls(executableDirectory);
 
-        if (!gameDlls.IsSuccess)
+        if (gameDlls is null)
             return [];
 
         var dllsNeedingFileText = GameGraphicsApiFamilyResolver.GetDllsNeedingFileText(gameDlls.Value);
@@ -91,7 +91,7 @@ public sealed class GameExecutableInspector
     {
         var namedLibraries = _gameExecutableReader.ReadGraphicsLibrariesNamedInFile(executableDirectory, dll.Filename);
 
-        return namedLibraries.IsSuccess
+        return namedLibraries is not null
             ? dll with { GraphicsLibrariesNamedInFile = namedLibraries.Value }
             : dll;
     }

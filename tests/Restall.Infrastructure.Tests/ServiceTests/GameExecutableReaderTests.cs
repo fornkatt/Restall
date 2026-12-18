@@ -26,7 +26,7 @@ public sealed class GameExecutableReaderTests : IDisposable
 
         var actual = sut.ReadGameExecutables(_root);
 
-        var gameExecutable = Assert.Single(actual.Value);
+        var gameExecutable = Assert.Single(Assert.NotNull(actual));
         Assert.Equal("Game.exe", gameExecutable.Filename);
         Assert.Equal(Architecture.X32, gameExecutable.Architecture);
         Assert.True(gameExecutable.ImportsGraphicsLibrary);
@@ -41,7 +41,7 @@ public sealed class GameExecutableReaderTests : IDisposable
 
         var actual = sut.ReadGameExecutables(_root);
 
-        var gameExecutable = Assert.Single(actual.Value);
+        var gameExecutable = Assert.Single(Assert.NotNull(actual));
         GraphicsLibrary[] expected =
         [
             new("d3d9.dll", GraphicsApiFamily.D3D9),
@@ -62,7 +62,7 @@ public sealed class GameExecutableReaderTests : IDisposable
 
         var actual = sut.ReadGraphicsLibrariesNamedInFile(_root, "Game.exe");
 
-        var graphicsLibrary = Assert.Single(actual.Value);
+        var graphicsLibrary = Assert.Single(Assert.NotNull(actual));
         Assert.Equal(new GraphicsLibrary("d3d12.dll", GraphicsApiFamily.Dxgi), graphicsLibrary);
     }
 

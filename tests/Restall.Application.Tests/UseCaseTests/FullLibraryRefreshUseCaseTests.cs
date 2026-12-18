@@ -276,6 +276,22 @@ public class FullLibraryRefreshUseCaseTests
         Assert.Null(entry.Game.DetectedGraphicsApiFamily);
     }
 
+    [Fact]
+    public async Task ExecuteAsync_GameExesCannotBeReadBesideD3D9Dll_ReturnsNothingAsDetectedGraphicsApiFamily()
+    {
+        ArrangeSuccessfulRefresh();
+        _gameExecutableReader.ReturnGameExecutablesFailure();
+        _gameExecutableReader.ReturnGameDlls(
+            new GameDll("Renderer.dll", Architecture.X32, [s_d3d9Library], []));
+        _gameExecutableReader.ReturnGraphicsLibrariesNamedInFile(s_d3d9Library);
+        var sut = CreateUseCase();
+
+        var actual = await sut.ExecuteAsync();
+
+        var entry = Assert.Single(actual.GameEntries);
+        Assert.Null(entry.Game.DetectedGraphicsApiFamily);
+    }
+
     private void ArrangeSuccessfulRefresh()
     {
         var testGame = new Game

@@ -2,8 +2,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 using Microsoft.Extensions.Logging;
-using Restall.Application.Common;
-using Restall.Application.Common.Enums;
 using Restall.Application.DTOs;
 using Restall.Application.Interfaces.Driven;
 using Restall.Domain.Common;
@@ -48,7 +46,7 @@ internal sealed partial class GameExecutableReader : IGameExecutableReader
         _logger = logger;
     }
 
-    public Result<ImmutableArray<GameExecutable>> ReadGameExecutables(string executableDirectory)
+    public ImmutableArray<GameExecutable>? ReadGameExecutables(string executableDirectory)
     {
         var gameExecutables = ImmutableArray.CreateBuilder<GameExecutable>();
 
@@ -76,19 +74,19 @@ internal sealed partial class GameExecutableReader : IGameExecutableReader
         {
             LogGameExecutablesReadFailure(executableDirectory, ex);
 
-            return Result<ImmutableArray<GameExecutable>>.Error(errorType: ErrorType.PermissionDenied, exception: ex);
+            return null;
         }
         catch (IOException ex)
         {
             LogGameExecutablesReadFailure(executableDirectory, ex);
 
-            return Result<ImmutableArray<GameExecutable>>.Error(errorType: ErrorType.FileSystemError, exception: ex);
+            return null;
         }
 
-        return Result<ImmutableArray<GameExecutable>>.Success(gameExecutables.DrainToImmutable());
+        return gameExecutables.DrainToImmutable();
     }
 
-    public Result<ImmutableArray<GameDll>> ReadGameDlls(string executableDirectory)
+    public ImmutableArray<GameDll>? ReadGameDlls(string executableDirectory)
     {
         var gameDlls = ImmutableArray.CreateBuilder<GameDll>();
 
@@ -115,20 +113,20 @@ internal sealed partial class GameExecutableReader : IGameExecutableReader
         {
             LogGameDllsReadFailure(executableDirectory, ex);
 
-            return Result<ImmutableArray<GameDll>>.Error(errorType: ErrorType.PermissionDenied, exception: ex);
+            return null;
         }
         catch (IOException ex)
         {
             LogGameDllsReadFailure(executableDirectory, ex);
 
-            return Result<ImmutableArray<GameDll>>.Error(errorType: ErrorType.FileSystemError, exception: ex);
+            return null;
         }
 
-        return Result<ImmutableArray<GameDll>>.Success(gameDlls.DrainToImmutable());
+        return gameDlls.DrainToImmutable();
     }
 
 
-    public Result<ImmutableArray<GraphicsLibrary>> ReadGraphicsLibrariesNamedInFile(string executableDirectory,
+    public ImmutableArray<GraphicsLibrary>? ReadGraphicsLibrariesNamedInFile(string executableDirectory,
         string filename)
     {
         var filePath = Path.Combine(executableDirectory, filename);
@@ -147,19 +145,19 @@ internal sealed partial class GameExecutableReader : IGameExecutableReader
                 LogGraphicsLibrariesNamedInFile(filename, string.Join(", ", libraryNames));
             }
 
-            return Result<ImmutableArray<GraphicsLibrary>>.Success(namedLibraries);
+            return namedLibraries;
         }
         catch (UnauthorizedAccessException ex)
         {
             LogGraphicsLibraryNamesReadFailure(filePath, ex);
 
-            return Result<ImmutableArray<GraphicsLibrary>>.Error(errorType: ErrorType.PermissionDenied, exception: ex);
+            return null;
         }
         catch (IOException ex)
         {
             LogGraphicsLibraryNamesReadFailure(filePath, ex);
 
-            return Result<ImmutableArray<GraphicsLibrary>>.Error(errorType: ErrorType.FileSystemError, exception: ex);
+            return null;
         }
     }
 
