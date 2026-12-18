@@ -13,7 +13,7 @@ using System.Text;
 
 namespace Restall.Infrastructure.Services;
 
-internal sealed partial class GameExecutableReader : IGameExecutableReader
+internal sealed partial class GameNativeBinaryReader : IGameNativeBinaryReader
 {
     internal const int FileChunkSize = 64 * 1024;
 
@@ -38,10 +38,10 @@ internal sealed partial class GameExecutableReader : IGameExecutableReader
     private static readonly int s_longestSearchedNameLength =
         s_searchedLibraries.Max(searchedLibrary => searchedLibrary.Utf16Name.Length);
 
-    private readonly ILogger<GameExecutableReader> _logger;
+    private readonly ILogger<GameNativeBinaryReader> _logger;
 
-    public GameExecutableReader(
-        ILogger<GameExecutableReader> logger)
+    public GameNativeBinaryReader(
+        ILogger<GameNativeBinaryReader> logger)
     {
         _logger = logger;
     }

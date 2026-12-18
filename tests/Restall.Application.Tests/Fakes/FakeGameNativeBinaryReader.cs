@@ -8,7 +8,7 @@ using System.Collections.Immutable;
 
 namespace Restall.Application.Tests.Fakes;
 
-public sealed class FakeGameExecutableReader : IGameExecutableReader
+public sealed class FakeGameNativeBinaryReader : IGameNativeBinaryReader
 {
     private ImmutableArray<GameExecutable>? _gameExecutables = [];
     private ImmutableArray<GameDll>? _gameDlls = [];

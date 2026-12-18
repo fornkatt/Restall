@@ -6,8 +6,8 @@ using Restall.Domain.Common.Enums;
 
 namespace Restall.Infrastructure.Services;
 
-// Game Executable Reader Logging — EventId range: 2250 - 2299
-internal sealed partial class GameExecutableReader
+// Game Native Binary Reader Logging — EventId range: 2250 - 2299
+internal sealed partial class GameNativeBinaryReader
 {
     [LoggerMessage(EventId = 2250, Level = LogLevel.Warning,
         Message = "Failed to read the game executables in \"{ExecutableDirectory}\"")]

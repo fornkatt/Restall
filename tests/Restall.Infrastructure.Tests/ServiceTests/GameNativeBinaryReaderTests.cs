@@ -10,7 +10,7 @@ using System.Text;
 
 namespace Restall.Infrastructure.Tests.ServiceTests;
 
-public sealed class GameExecutableReaderTests : IDisposable
+public sealed class GameNativeBinaryReaderTests : IDisposable
 {
     private readonly string _root = Directory.CreateTempSubdirectory("restall-tests-").FullName;
 
@@ -21,8 +21,8 @@ public sealed class GameExecutableReaderTests : IDisposable
     {
         File.WriteAllBytes(Path.Combine(_root, "Game.exe"), CreateNative32BitExecutableImporting("D3D9.DLL"));
         File.WriteAllText(Path.Combine(_root, "Notes.exe"), "This is not an exectuable");
-        File.Copy(typeof(GameExecutableReaderTests).Assembly.Location, Path.Combine(_root, "Managed.exe"));
-        var sut = new GameExecutableReader(NullLogger<GameExecutableReader>.Instance);
+        File.Copy(typeof(GameNativeBinaryReaderTests).Assembly.Location, Path.Combine(_root, "Managed.exe"));
+        var sut = new GameNativeBinaryReader(NullLogger<GameNativeBinaryReader>.Instance);
 
         var actual = sut.ReadGameExecutables(_root);
 
@@ -37,7 +37,7 @@ public sealed class GameExecutableReaderTests : IDisposable
     {
         File.WriteAllBytes(Path.Combine(_root, "Game.exe"),
             CreateNative32BitExecutableImporting("d3d9.dll", delayLoadedLibraryName: "D3D11.dll"));
-        var sut = new GameExecutableReader(NullLogger<GameExecutableReader>.Instance);
+        var sut = new GameNativeBinaryReader(NullLogger<GameNativeBinaryReader>.Instance);
 
         var actual = sut.ReadGameExecutables(_root);
 
@@ -54,11 +54,11 @@ public sealed class GameExecutableReaderTests : IDisposable
     public void ReadGraphicsLibrariesNamedInFile_NameAcrossChunkBoundary_ReturnsLibrary()
     {
         const int bytesBeforeBoundary = 4;
-        var fileBytes = new byte[2 * GameExecutableReader.FileChunkSize];
+        var fileBytes = new byte[2 * GameNativeBinaryReader.FileChunkSize];
         Encoding.ASCII.GetBytes("d3d12.dll")
-            .CopyTo(fileBytes, GameExecutableReader.FileChunkSize - bytesBeforeBoundary);
+            .CopyTo(fileBytes, GameNativeBinaryReader.FileChunkSize - bytesBeforeBoundary);
         File.WriteAllBytes(Path.Combine(_root, "Game.exe"), fileBytes);
-        var sut = new GameExecutableReader(NullLogger<GameExecutableReader>.Instance);
+        var sut = new GameNativeBinaryReader(NullLogger<GameNativeBinaryReader>.Instance);
 
         var actual = sut.ReadGraphicsLibrariesNamedInFile(_root, "Game.exe");
 

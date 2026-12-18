@@ -7,7 +7,7 @@ using System.Collections.Immutable;
 
 namespace Restall.Application.Interfaces.Driven;
 
-public interface IGameExecutableReader
+public interface IGameNativeBinaryReader
 {
     /// <summary>
     /// Reads the native 32-bit and 64-bit executables that sit directly in a folder.

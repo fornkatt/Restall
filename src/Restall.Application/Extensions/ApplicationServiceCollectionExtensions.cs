@@ -25,5 +25,5 @@ public static class ApplicationServiceCollectionExtensions
             .AddSingleton<RenoDXModDatabaseBuilder>()
             .AddSingleton<RenoDXCatalog>()
             .AddSingleton<GameEntryAssembler>()
-            .AddSingleton<GameExecutableInspector>();
+            .AddSingleton<GameNativeBinaryInspector>();
 }

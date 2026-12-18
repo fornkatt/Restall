@@ -8,22 +8,22 @@ using System.Collections.Immutable;
 
 namespace Restall.Application.Services;
 
-public sealed class GameExecutableInspector
+public sealed class GameNativeBinaryInspector
 {
-    private readonly IGameExecutableReader _gameExecutableReader;
+    private readonly IGameNativeBinaryReader _gameNativeBinaryReader;
 
-    public GameExecutableInspector(
-        IGameExecutableReader gameExecutableReader)
+    public GameNativeBinaryInspector(
+        IGameNativeBinaryReader gameNativeBinaryReader)
     {
-        _gameExecutableReader = gameExecutableReader;
+        _gameNativeBinaryReader = gameNativeBinaryReader;
     }
 
-    public GameExecutableFindings Inspect(string executableDirectory)
+    public GameNativeBinaryFindings Inspect(string executableDirectory)
     {
-        var nonFilteredGameExecutables = _gameExecutableReader.ReadGameExecutables(executableDirectory);
+        var nonFilteredGameExecutables = _gameNativeBinaryReader.ReadGameExecutables(executableDirectory);
 
         if (nonFilteredGameExecutables is null)
-            return new GameExecutableFindings(null, null);
+            return new GameNativeBinaryFindings(null, null);
 
         ImmutableArray<GameExecutable> gameExecutables =
             [.. nonFilteredGameExecutables.Value.Where(ge => !GameExecutableFilter.NonGameExecutable(ge))];
@@ -31,7 +31,7 @@ public sealed class GameExecutableInspector
         var executables = ReadFileTextWhereNeeded(executableDirectory, gameExecutables);
         var dlls = ReadDllsWhereNeeded(executableDirectory, executables);
 
-        return new GameExecutableFindings(
+        return new GameNativeBinaryFindings(
             GameArchitectureResolver.Resolve(executables),
             GameGraphicsApiFamilyResolver.Resolve(executables, dlls));
     }
@@ -48,7 +48,7 @@ public sealed class GameExecutableInspector
 
         foreach (var executable in executables)
         {
-            var namedLibraries = _gameExecutableReader.ReadGraphicsLibrariesNamedInFile(executableDirectory,
+            var namedLibraries = _gameNativeBinaryReader.ReadGraphicsLibrariesNamedInFile(executableDirectory,
                 executable.Filename);
 
             inspectedExecutables.Add(namedLibraries is not null
@@ -65,7 +65,7 @@ public sealed class GameExecutableInspector
         if (!GameGraphicsApiFamilyResolver.NeedsGameDlls(executables))
             return [];
 
-        var gameDlls = _gameExecutableReader.ReadGameDlls(executableDirectory);
+        var gameDlls = _gameNativeBinaryReader.ReadGameDlls(executableDirectory);
 
         if (gameDlls is null)
             return [];
@@ -89,7 +89,7 @@ public sealed class GameExecutableInspector
 
     private GameDll ReadFileText(string executableDirectory, GameDll dll)
     {
-        var namedLibraries = _gameExecutableReader.ReadGraphicsLibrariesNamedInFile(executableDirectory, dll.Filename);
+        var namedLibraries = _gameNativeBinaryReader.ReadGraphicsLibrariesNamedInFile(executableDirectory, dll.Filename);
 
         return namedLibraries is not null
             ? dll with { GraphicsLibrariesNamedInFile = namedLibraries.Value }

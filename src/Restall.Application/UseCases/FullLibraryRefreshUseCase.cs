@@ -28,7 +28,7 @@ public sealed partial class FullLibraryRefreshUseCase : IFullLibraryRefreshUseCa
     private readonly RenoDXModDatabaseBuilder _renoDXModDatabaseBuilder;
     private readonly RenoDXCatalog _renoDXCatalog;
     private readonly GameEntryAssembler _gameEntryAssembler;
-    private readonly GameExecutableInspector _gameExecutableInspector;
+    private readonly GameNativeBinaryInspector _gameNativeBinaryInspector;
 
     private static readonly ParallelOptions s_artworkParallelOptions = new() { MaxDegreeOfParallelism = 4 };
 
@@ -44,7 +44,7 @@ public sealed partial class FullLibraryRefreshUseCase : IFullLibraryRefreshUseCa
         RenoDXModDatabaseBuilder renoDXModDatabaseBuilder,
         RenoDXCatalog renoDXCatalog,
         GameEntryAssembler gameEntryAssembler,
-        GameExecutableInspector gameExecutableInspector
+        GameNativeBinaryInspector gameNativeBinaryInspector
     )
     {
         _logger = logger;
@@ -57,7 +57,7 @@ public sealed partial class FullLibraryRefreshUseCase : IFullLibraryRefreshUseCa
         _renoDXModDatabaseBuilder = renoDXModDatabaseBuilder;
         _renoDXCatalog = renoDXCatalog;
         _gameEntryAssembler = gameEntryAssembler;
-        _gameExecutableInspector = gameExecutableInspector;
+        _gameNativeBinaryInspector = gameNativeBinaryInspector;
     }
 
     public async Task<RefreshLibraryResponse> ExecuteAsync(
@@ -203,7 +203,7 @@ public sealed partial class FullLibraryRefreshUseCase : IFullLibraryRefreshUseCa
             game.ReShade = reShade.Value?.FirstOrDefault();
             game.RenoDX = renoDX.Value?.FirstOrDefault();
 
-            var executableFindings = _gameExecutableInspector.Inspect(game.ExecutablePath!);
+            var executableFindings = _gameNativeBinaryInspector.Inspect(game.ExecutablePath!);
 
             game.DetectedArchitecture = executableFindings.DetectedArchitecture;
 

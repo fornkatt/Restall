@@ -5,6 +5,6 @@ using Restall.Domain.Common.Enums;
 
 namespace Restall.Application.DTOs;
 
-public sealed record GameExecutableFindings(
+public sealed record GameNativeBinaryFindings(
     Architecture? DetectedArchitecture,
     GraphicsApiFamily? DetectedGraphicsApiFamily);

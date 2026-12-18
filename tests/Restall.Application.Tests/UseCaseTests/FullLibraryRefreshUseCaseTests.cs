@@ -19,7 +19,7 @@ namespace Restall.Application.Tests.UseCaseTests;
 public class FullLibraryRefreshUseCaseTests
 {
     private readonly FakeGameDetectionService _gameDetectionService = new();
-    private readonly FakeGameExecutableReader _gameExecutableReader = new();
+    private readonly FakeGameNativeBinaryReader _gameNativeBinaryReader = new();
     private readonly FakeParseService _parseService = new();
     private readonly FakeRenoDXModSourceService _renoDXModSourceService = new();
     private readonly RenoDXCatalog _renoDXCatalog = new();
@@ -135,7 +135,7 @@ public class FullLibraryRefreshUseCaseTests
         ArrangeSuccessfulRefresh();
         _renoDXModSourceService.ReturnGameMods(
             [s_testGameMod with { SnapshotUrl = "https://restalltests.com/renodx-testgame.addon64" }]);
-        _gameExecutableReader.ReturnGameExecutables(
+        _gameNativeBinaryReader.ReturnGameExecutables(
             new GameExecutable("TestGame.exe", Architecture.X32, [s_d3d11Library], []),
             new GameExecutable("padconfig.exe", Architecture.X64, [], []));
         var sut = CreateUseCase();
@@ -152,7 +152,7 @@ public class FullLibraryRefreshUseCaseTests
         ArrangeSuccessfulRefresh();
         _renoDXModSourceService.ReturnGameMods(
             [s_testGameMod with { SnapshotUrl32 = "https://restalltests.com/renodx-testgame.addon32" }]);
-        _gameExecutableReader.ReturnGameExecutables(
+        _gameNativeBinaryReader.ReturnGameExecutables(
             new GameExecutable("TestGame.exe", Architecture.X64, [s_d3d11Library], []),
             new GameExecutable("TestGame32.exe", Architecture.X32, [s_d3d11Library], []));
         var sut = CreateUseCase();
@@ -167,9 +167,9 @@ public class FullLibraryRefreshUseCaseTests
     public async Task ExecuteAsync_OnlyGameExeImportsD3D9AndNothingNewer_ReturnsD3D9AsDetectedGraphicsApiFamily()
     {
         ArrangeSuccessfulRefresh();
-        _gameExecutableReader.ReturnGameExecutables(
+        _gameNativeBinaryReader.ReturnGameExecutables(
             new GameExecutable("TestGame.exe", Architecture.X32, [s_d3d9Library], []));
-        _gameExecutableReader.ReturnGraphicsLibrariesNamedInFile(s_d3d9Library);
+        _gameNativeBinaryReader.ReturnGraphicsLibrariesNamedInFile(s_d3d9Library);
         var sut = CreateUseCase();
 
         var actual = await sut.ExecuteAsync();
@@ -182,9 +182,9 @@ public class FullLibraryRefreshUseCaseTests
     public async Task ExecuteAsync_D3D9ExeNamesD3D12InFile_ReturnsNothingAsDetectedGraphicsApiFamily()
     {
         ArrangeSuccessfulRefresh();
-        _gameExecutableReader.ReturnGameExecutables(
+        _gameNativeBinaryReader.ReturnGameExecutables(
             new GameExecutable("TestGame.exe", Architecture.X64, [s_d3d9Library], []));
-        _gameExecutableReader.ReturnGraphicsLibrariesNamedInFile(s_d3d9Library, s_d3d12Library);
+        _gameNativeBinaryReader.ReturnGraphicsLibrariesNamedInFile(s_d3d9Library, s_d3d12Library);
         var sut = CreateUseCase();
 
         var actual = await sut.ExecuteAsync();
@@ -197,9 +197,9 @@ public class FullLibraryRefreshUseCaseTests
     public async Task ExecuteAsync_D3D9ExeFileCannotBeRead_ReturnsNothingAsDetectedGraphicsApiFamily()
     {
         ArrangeSuccessfulRefresh();
-        _gameExecutableReader.ReturnGameExecutables(
+        _gameNativeBinaryReader.ReturnGameExecutables(
             new GameExecutable("TestGame.exe", Architecture.X32, [s_d3d9Library], []));
-        _gameExecutableReader.ReturnGraphicsLibrariesNamedInFileFailure();
+        _gameNativeBinaryReader.ReturnGraphicsLibrariesNamedInFileFailure();
         var sut = CreateUseCase();
 
         var actual = await sut.ExecuteAsync();
@@ -212,7 +212,7 @@ public class FullLibraryRefreshUseCaseTests
     public async Task ExecuteAsync_D3D9ExeBesideExeWithoutGraphicsImport_ReturnsNothingAsDetectedGraphicsApiFamily()
     {
         ArrangeSuccessfulRefresh();
-        _gameExecutableReader.ReturnGameExecutables(
+        _gameNativeBinaryReader.ReturnGameExecutables(
             new GameExecutable("TestGame.exe", Architecture.X64, [s_d3d9Library], []),
             new GameExecutable("PlayTestGame.exe", Architecture.X64, [], []));
         var sut = CreateUseCase();
@@ -227,12 +227,12 @@ public class FullLibraryRefreshUseCaseTests
     public async Task ExecuteAsync_ExesImportNoDirectXAnd32BitDllImportsD3D9_ReturnsD3D9AsDetectedGraphicsApiFamily()
     {
         ArrangeSuccessfulRefresh();
-        _gameExecutableReader.ReturnGameExecutables(
+        _gameNativeBinaryReader.ReturnGameExecutables(
             new GameExecutable("TestGame.exe", Architecture.X32, [], []));
-        _gameExecutableReader.ReturnGameDlls(
+        _gameNativeBinaryReader.ReturnGameDlls(
             new GameDll("Renderer.dll", Architecture.X32, [s_d3d9Library], []),
             new GameDll("VulkanRenderer.dll", Architecture.X32, [s_vulkanLibrary], []));
-        _gameExecutableReader.ReturnGraphicsLibrariesNamedInFile(s_d3d9Library);
+        _gameNativeBinaryReader.ReturnGraphicsLibrariesNamedInFile(s_d3d9Library);
         var sut = CreateUseCase();
 
         var actual = await sut.ExecuteAsync();
@@ -245,12 +245,12 @@ public class FullLibraryRefreshUseCaseTests
     public async Task ExecuteAsync_D3D9DllBesideDllImportingD3D11_ReturnsNothingAsDetectedGraphicsApiFamily()
     {
         ArrangeSuccessfulRefresh();
-        _gameExecutableReader.ReturnGameExecutables(
+        _gameNativeBinaryReader.ReturnGameExecutables(
             new GameExecutable("TestGame.exe", Architecture.X32, [], []));
-        _gameExecutableReader.ReturnGameDlls(
+        _gameNativeBinaryReader.ReturnGameDlls(
             new GameDll("RendererD3D9.dll", Architecture.X32, [s_d3d9Library], []),
             new GameDll("RendererD3D11.dll", Architecture.X32, [s_d3d11Library], []));
-        _gameExecutableReader.ReturnGraphicsLibrariesNamedInFile(s_d3d9Library);
+        _gameNativeBinaryReader.ReturnGraphicsLibrariesNamedInFile(s_d3d9Library);
         var sut = CreateUseCase();
 
         var actual = await sut.ExecuteAsync();
@@ -263,11 +263,11 @@ public class FullLibraryRefreshUseCaseTests
     public async Task ExecuteAsync_64BitDllImportsOnlyD3D9_ReturnsNothingAsDetectedGraphicsApiFamily()
     {
         ArrangeSuccessfulRefresh();
-        _gameExecutableReader.ReturnGameExecutables(
+        _gameNativeBinaryReader.ReturnGameExecutables(
             new GameExecutable("TestGame.exe", Architecture.X64, [], []));
-        _gameExecutableReader.ReturnGameDlls(
+        _gameNativeBinaryReader.ReturnGameDlls(
             new GameDll("Middleware.dll", Architecture.X64, [s_d3d9Library], []));
-        _gameExecutableReader.ReturnGraphicsLibrariesNamedInFile(s_d3d9Library);
+        _gameNativeBinaryReader.ReturnGraphicsLibrariesNamedInFile(s_d3d9Library);
         var sut = CreateUseCase();
 
         var actual = await sut.ExecuteAsync();
@@ -280,10 +280,10 @@ public class FullLibraryRefreshUseCaseTests
     public async Task ExecuteAsync_GameExesCannotBeReadBesideD3D9Dll_ReturnsNothingAsDetectedGraphicsApiFamily()
     {
         ArrangeSuccessfulRefresh();
-        _gameExecutableReader.ReturnGameExecutablesFailure();
-        _gameExecutableReader.ReturnGameDlls(
+        _gameNativeBinaryReader.ReturnGameExecutablesFailure();
+        _gameNativeBinaryReader.ReturnGameDlls(
             new GameDll("Renderer.dll", Architecture.X32, [s_d3d9Library], []));
-        _gameExecutableReader.ReturnGraphicsLibrariesNamedInFile(s_d3d9Library);
+        _gameNativeBinaryReader.ReturnGraphicsLibrariesNamedInFile(s_d3d9Library);
         var sut = CreateUseCase();
 
         var actual = await sut.ExecuteAsync();
@@ -321,5 +321,5 @@ public class FullLibraryRefreshUseCaseTests
             _renoDXCatalog,
             new GameEntryAssembler(NullLogger<GameEntryAssembler>.Instance, _renoDXCatalog,
                 new FakeUpdateCheckService()),
-            new GameExecutableInspector(_gameExecutableReader));
+            new GameNativeBinaryInspector(_gameNativeBinaryReader));
 }
