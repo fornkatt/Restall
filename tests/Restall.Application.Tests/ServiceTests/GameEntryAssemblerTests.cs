@@ -2,13 +2,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 using Microsoft.Extensions.Logging.Abstractions;
-using Restall.Application.Common;
 using Restall.Application.Common.Enums;
 using Restall.Application.DTOs;
 using Restall.Application.DTOs.RenoDXDTOs;
 using Restall.Application.Services;
 using Restall.Application.Stores;
 using Restall.Application.Tests.Fakes;
+using Restall.Application.Texts;
 using Restall.Domain.Common.Enums;
 using Restall.Domain.Entities;
 
@@ -80,6 +80,50 @@ public class GameEntryAssemblerTests
         var actual = sut.Assemble(game);
 
         Assert.False(actual.RenoDXEntry.CanPickArchitecture);
+    }
+
+    [Fact]
+    public void Assemble_ReShadeInstalledAsVersionDllAndD3D9Detected_ReturnsVersionDllAsRecommendedFilename()
+    {
+        var sut = CreateAssembler(new RenoDXCatalog(), new FakeUpdateCheckService());
+        var game = new Game
+        {
+            Name = "Test Game",
+            ReShade = new ReShade { SelectedFilename = "version.dll", Arch = Architecture.X64 },
+            DetectedGraphicsApiFamily = GraphicsApiFamily.D3D9
+        };
+
+        var actual = sut.Assemble(game);
+
+        Assert.Equal("version.dll",
+            actual.ReShadeFilenameRecommendation.Option.GetFilename(actual.RecommendedArchitecture));
+    }
+
+    [Fact]
+    public void Assemble_GameMayUseD3D9_ReturnsDxgiDllAsRecommendedFilename()
+    {
+        var sut = CreateAssembler(new RenoDXCatalog(), new FakeUpdateCheckService());
+        var game = new Game { Name = "Test Game", MayUseD3D9 = true };
+
+        var actual = sut.Assemble(game);
+
+        Assert.Equal("dxgi.dll",
+            actual.ReShadeFilenameRecommendation.Option.GetFilename(actual.RecommendedArchitecture));
+    }
+
+    [Fact]
+    public void Assemble_ReShadeInstalledAsVersionDll_ReturnsVersionDllAsFirstAdvancedOption()
+    {
+        var sut = CreateAssembler(new RenoDXCatalog(), new FakeUpdateCheckService());
+        var game = new Game
+        {
+            Name = "Test Game",
+            ReShade = new ReShade { SelectedFilename = "version.dll", Arch = Architecture.X64 }
+        };
+
+        var actual = sut.Assemble(game);
+
+        Assert.Equal("version.dll", actual.ReShadeFilenameRecommendation.AdvancedOptions[0].Filename64Bit);
     }
 
     private static RenoDXCatalog CreateCatalogWithListedTestGame()

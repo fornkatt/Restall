@@ -5,7 +5,7 @@ using Restall.Application.Common.Enums;
 using Restall.Application.DTOs.RenoDXDTOs;
 using System.Diagnostics;
 
-namespace Restall.Application.Common;
+namespace Restall.Application.Texts;
 
 public static class RenoDXTexts
 {
@@ -25,7 +25,8 @@ public static class RenoDXTexts
     public static string GetUnrealMethodText(RenoDXUnrealGenericMod.UnrealModMethod method) => method switch
     {
         RenoDXUnrealGenericMod.UnrealModMethod.Native =>
-            "Uses the game's native HDR. Enable it in the game's settings and set Upgrade Path: Off in the RenoDX menu.",
+            "Uses the game's native HDR. Enable it in the game's settings and set Upgrade Path: Off in the RenoDX" +
+            "menu.",
         RenoDXUnrealGenericMod.UnrealModMethod.Ini =>
             "Needs the Engine.ini lines, with Upgrade Path: Off in the RenoDX menu.",
         RenoDXUnrealGenericMod.UnrealModMethod.Upgrade =>

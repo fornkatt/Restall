@@ -8,7 +8,6 @@ using Restall.Application.DTOs;
 using Restall.Application.DTOs.GameScanDTOs;
 using Restall.Application.DTOs.RenoDXDTOs;
 using Restall.Application.DTOs.Responses;
-using Restall.Application.Helpers;
 using Restall.Application.Interfaces.Driven;
 using Restall.Application.Interfaces.Driving;
 using Restall.Application.Services;
@@ -24,7 +23,6 @@ public sealed partial class FullLibraryRefreshUseCase : IFullLibraryRefreshUseCa
     private readonly IEngineDetectionService _engineDetectionService;
     private readonly IGameArtworkService _gameArtworkService;
     private readonly IModDetectionService _modDetectionService;
-    private readonly IGameExecutableReader _gameExecutableReader;
     private readonly IVersionCatalog _versionCatalog;
     private readonly IParseService _parseService;
     private readonly IRenoDXModSourceService _renoDXModSourceService;
@@ -32,29 +30,30 @@ public sealed partial class FullLibraryRefreshUseCase : IFullLibraryRefreshUseCa
     private readonly RenoDXCatalog _renoDXCatalog;
     private readonly GameEntryAssembler _gameEntryAssembler;
     private readonly GameScannerOrchestrator _gameScannerOrchestrator;
+    private readonly GameNativeBinaryInspector _gameNativeBinaryInspector;
 
     private static readonly ParallelOptions s_artworkParallelOptions = new() { MaxDegreeOfParallelism = 4 };
+
 
     public FullLibraryRefreshUseCase(
         ILogger<FullLibraryRefreshUseCase> logger,
         IEngineDetectionService engineDetectionService,
         IGameArtworkService gameArtworkService,
         IModDetectionService modDetectionService,
-        IGameExecutableReader gameExecutableReader,
         IVersionCatalog versionCatalog,
         IParseService parseService,
         IRenoDXModSourceService renoDXModSourceService,
         RenoDXModDatabaseBuilder renoDXModDatabaseBuilder,
         RenoDXCatalog renoDXCatalog,
+        GameScannerOrchestrator gameScannerOrchestrator,
         GameEntryAssembler gameEntryAssembler,
-        GameScannerOrchestrator gameScannerOrchestrator
+        GameNativeBinaryInspector gameNativeBinaryInspector
     )
     {
         _logger = logger;
         _engineDetectionService = engineDetectionService;
         _gameArtworkService = gameArtworkService;
         _modDetectionService = modDetectionService;
-        _gameExecutableReader = gameExecutableReader;
         _versionCatalog = versionCatalog;
         _parseService = parseService;
         _renoDXModSourceService = renoDXModSourceService;
@@ -62,6 +61,7 @@ public sealed partial class FullLibraryRefreshUseCase : IFullLibraryRefreshUseCa
         _renoDXCatalog = renoDXCatalog;
         _gameEntryAssembler = gameEntryAssembler;
         _gameScannerOrchestrator = gameScannerOrchestrator;
+        _gameNativeBinaryInspector = gameNativeBinaryInspector;
     }
 
     public async Task<RefreshLibraryResponse> ExecuteAsync(
@@ -209,14 +209,19 @@ public sealed partial class FullLibraryRefreshUseCase : IFullLibraryRefreshUseCa
             game.ReShade = reShade.Value?.FirstOrDefault();
             game.RenoDX = renoDX.Value?.FirstOrDefault();
 
-            var gameExecutables = _gameExecutableReader.ReadGameExecutables(game.ExecutablePath!);
+            var executableFindings = _gameNativeBinaryInspector.Inspect(game.ExecutablePath!);
 
-            game.DetectedArchitecture = gameExecutables.IsSuccess
-                ? GameArchitectureResolver.Resolve(gameExecutables.Value)
-                : null;
+            game.DetectedArchitecture = executableFindings.DetectedArchitecture;
 
             if (game.DetectedArchitecture != null)
                 LogGameArchitectureDetected(game.Name!, game.DetectedArchitecture.Value);
+
+            game.DetectedGraphicsApiFamily = executableFindings.DetectedGraphicsApiFamily;
+
+            if (game.DetectedGraphicsApiFamily != null)
+                LogGameGraphicsApiFamilyDetected(game.Name!, game.DetectedGraphicsApiFamily.Value);
+
+            game.MayUseD3D9 = executableFindings.MayUseD3D9;
 
             gameEntries.Add(_gameEntryAssembler.Assemble(game));
         }
