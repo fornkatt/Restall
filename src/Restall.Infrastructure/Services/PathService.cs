@@ -14,13 +14,6 @@ internal sealed class PathService : IPathService
     private static readonly string s_commonAppDataDirectory =
         Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData);
 
-    private readonly string _renoDXDownloadCacheBaseDir;
-
-    public PathService(string downloadCacheDirectory)
-    {
-        _renoDXDownloadCacheBaseDir = Path.Combine(downloadCacheDirectory, "RenoDX");
-    }
-
     public IReadOnlyList<string> GetSteamLinuxPaths() =>
     [
         Path.Combine(s_userProfileDirectory, ".steam", "steam"),
@@ -48,13 +41,4 @@ internal sealed class PathService : IPathService
         Game.Platform.GOG => Path.Combine(GetHeroicPath(), "store_cache", destination),
         _ => throw new ArgumentOutOfRangeException(nameof(platform), "Unsupported Platform")
     };
-
-    public string GetRenoDXSnapshotDownloadPath(string snapshotVersion, string addonFilename) =>
-        Path.Combine(_renoDXDownloadCacheBaseDir, nameof(RenoDX.Branch.Snapshot), snapshotVersion, addonFilename);
-
-    public string GetRenoDXNightlyDownloadPath(string nightlyVersion, string addonFilename) =>
-        Path.Combine(_renoDXDownloadCacheBaseDir, nameof(RenoDX.Branch.Nightly), nightlyVersion, addonFilename);
-
-    public string GetRenoDXDirectDownloadPath(string addonFilename) =>
-        Path.Combine(_renoDXDownloadCacheBaseDir, nameof(RenoDX.Branch.Direct), addonFilename);
 }

@@ -7,10 +7,6 @@ namespace Restall.Application.Interfaces.Driven;
 
 public interface IPathService
 {
-    string GetRenoDXSnapshotDownloadPath(string snapshotVersion, string addonFilename);
-    string GetRenoDXNightlyDownloadPath(string nightlyVersion, string addonFilename);
-    string GetRenoDXDirectDownloadPath(string addonFilename);
-
     IReadOnlyList<string> GetSteamLinuxPaths();
     string GetEpicInstallPath();
     string GetHeroicPath();

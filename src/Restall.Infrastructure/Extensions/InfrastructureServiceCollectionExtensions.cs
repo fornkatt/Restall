@@ -25,12 +25,11 @@ public static class InfrastructureServiceCollectionExtensions
         this IServiceCollection services,
         string logsDirectory,
         string cacheDirectory,
-        string downloadCacheDirectory,
         string dataDirectory)
     {
         services.ConfigureLogging(logsDirectory);
 
-        services.AddSingleton<IPathService>(new PathService(downloadCacheDirectory));
+        services.AddSingleton<IPathService, PathService>();
 
         services.AddSingleton<IUpdateCheckService, UpdateCheckService>();
 

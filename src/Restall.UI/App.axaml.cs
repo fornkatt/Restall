@@ -133,10 +133,9 @@ public class App : Avalonia.Application
             s_cacheDirectory,
             s_downloadCacheDirectory);
         services.AddInfrastructureServices(
-            logsDirectory: s_logsDirectory,
-            cacheDirectory: s_cacheDirectory,
-            downloadCacheDirectory: s_downloadCacheDirectory,
-            dataDirectory: s_dataDirectory);
-        services.AddUIServices(logsDirectory: s_logsDirectory);
+            s_logsDirectory,
+            s_cacheDirectory,
+            s_dataDirectory);
+        services.AddUIServices(s_logsDirectory);
     }
 }

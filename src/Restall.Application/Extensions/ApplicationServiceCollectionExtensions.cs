@@ -30,7 +30,15 @@ public static class ApplicationServiceCollectionExtensions
                 cacheDirectory,
                 downloadCacheDirectory))
             .AddSingleton<IUninstallReShadeUseCase, UninstallReShadeUseCase>()
-            .AddSingleton<IInstallRenoDXUseCase, InstallRenoDXUseCase>()
+            .AddSingleton<IInstallRenoDXUseCase>(sp => new InstallRenoDXUseCase(
+                sp.GetRequiredService<ILogger<InstallRenoDXUseCase>>(),
+                sp.GetRequiredService<IDownloadService>(),
+                sp.GetRequiredService<IModInstallService>(),
+                sp.GetRequiredService<IModDetectionService>(),
+                sp.GetRequiredService<IFileService>(),
+                sp.GetRequiredService<RenoDXCatalog>(),
+                sp.GetRequiredService<GameEntryAssembler>(),
+                downloadCacheDirectory))
             .AddSingleton<IUninstallRenoDXUseCase, UninstallRenoDXUseCase>()
             .AddSingleton<IGameRefreshUseCase, GameRefreshUseCase>()
             .AddSingleton<IFullLibraryRefreshUseCase, FullLibraryRefreshUseCase>()
