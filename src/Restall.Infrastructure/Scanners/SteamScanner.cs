@@ -5,6 +5,7 @@ using Microsoft.Extensions.Logging;
 using Restall.Application.Common;
 using Restall.Application.Common.Enums;
 using Restall.Application.DTOs.GameScanDTOs;
+using Restall.Application.Helpers;
 using Restall.Application.Interfaces.Driven;
 using Restall.Domain.Entities;
 using Restall.Infrastructure.DTOs;
@@ -64,6 +65,7 @@ internal sealed partial class SteamScanner : IGameScanner
             var libraryResult = ScanSteamLibrary(library);
             if (!libraryResult.IsSuccess)
             {
+                LogSteamLibraryScanFailure(library, librariesResult.Exception!);
                 entriesSkipped = true;
                 continue;
             }
@@ -98,7 +100,7 @@ internal sealed partial class SteamScanner : IGameScanner
             return Result<ImmutableArray<ScannedGame>>.Partial([],
                 warningType: WarningType.GameScanEntriesSkipped);
 
-        var acfFilesResult = GameScanHelper.GetFiles(steamapps, AppManifestSearchPattern);
+        var acfFilesResult = FileSystemHelper.GetFiles(steamapps, AppManifestSearchPattern);
 
         if (!acfFilesResult.IsSuccess)
             return Result<ImmutableArray<ScannedGame>>.Error(acfFilesResult.Message, acfFilesResult.ErrorType,
@@ -107,7 +109,7 @@ internal sealed partial class SteamScanner : IGameScanner
         foreach (var acf in acfFilesResult.Value!)
         {
             var appId = Path.GetFileNameWithoutExtension(acf).Replace(AppManifestPrefix, "");
-            var contentResult = GameScanHelper.ReadAllText(acf);
+            var contentResult = FileSystemHelper.ReadAllText(acf);
             if (!contentResult.IsSuccess)
             {
                 LogSteamAcfFilesParseFailure(acf, contentResult.Exception!);
@@ -134,8 +136,8 @@ internal sealed partial class SteamScanner : IGameScanner
                 continue;
             }
 
-            if (GameScanHelper.NonGame(name)) continue;
-            if (GameScanHelper.NonGame(installDir)) continue;
+            if (NonGameFilter.NonGame(name)) continue;
+            if (NonGameFilter.NonGame(installDir)) continue;
 
             var rootPath = Path.Combine(steamapps, CommonFolderName, installDir);
             var rootPresence = GameScanHelper.GetPathAvailability(rootPath).Presence;
@@ -167,7 +169,7 @@ internal sealed partial class SteamScanner : IGameScanner
     {
         List<string> libraries = [];
         var vdfPath = Path.Combine(path, SteamAppsFolderName, LibraryFoldersFileName);
-        var contentResult = GameScanHelper.ReadAllText(vdfPath);
+        var contentResult = FileSystemHelper.ReadAllText(vdfPath);
         if (contentResult.ErrorType is ErrorType.FileNotFound)
             return Result<List<string>>.Success([path]);
         if (!contentResult.IsSuccess)

@@ -53,6 +53,7 @@ internal sealed partial class HeroicScanner : IGameScanner
             var libraryResult = ScanHeroicLibrary(heroicRoot, platform);
             if (!libraryResult.IsSuccess)
             {
+                LogHeroicLibraryScanFailure(platform, libraryResult.Message, libraryResult.Exception);
                 entriesSkipped = true;
                 continue;
             }
@@ -73,27 +74,24 @@ internal sealed partial class HeroicScanner : IGameScanner
         List<ScannedGame> games = [];
         var installedPath = GetInstalledPath(root, platform);
         var skippedCount = 0;
-        var installedJsonResult = GameScanHelper.ReadAllText(installedPath);
+        var installedJsonResult = FileSystemHelper.ReadAllText(installedPath);
         var libraryPath = HeroicLayout.GetLibraryPath(root, platform);
 
         if (installedJsonResult.ErrorType is ErrorType.FileNotFound)
         {
-            InstalledEmpty(platform, installedPath);
+            LogInstalledEmpty(platform, installedPath);
             return Result<ImmutableArray<ScannedGame>>.Success([]);
         }
 
         if (!installedJsonResult.IsSuccess)
         {
-            InstalledJsonReadFailure(platform, installedPath, installedJsonResult.Exception!);
             return Result<ImmutableArray<ScannedGame>>.Error(installedJsonResult.Message,
                 installedJsonResult.ErrorType, installedJsonResult.Exception);
         }
 
-
         var installedResult = HeroicInstalledParser.InstalledParser(installedJsonResult.Value!, platform);
         if (!installedResult.IsSuccess)
         {
-            InstalledJsonReadFailure(platform, installedPath, installedResult.Exception!);
             return Result<ImmutableArray<ScannedGame>>.Error(installedResult.Message,
                 installedResult.ErrorType, installedResult.Exception);
         }
@@ -113,7 +111,7 @@ internal sealed partial class HeroicScanner : IGameScanner
             if (string.IsNullOrEmpty(entry.AppName))
             {
                 skippedCount++;
-                AppNameNotFound(platform, entry.InstallPath);
+                LogAppNameNotFound(platform, entry.InstallPath);
                 continue;
             }
 
@@ -121,21 +119,21 @@ internal sealed partial class HeroicScanner : IGameScanner
             if (installPath is null)
             {
                 skippedCount++;
-                InstallPathNotFound(platform, entry.AppName);
+                LogInstallPathNotFound(platform, entry.AppName);
                 continue;
             }
 
             if (!titles.TryGetValue(entry.AppName, out var title))
             {
                 skippedCount++;
-                LibraryEntryNotFound(platform, entry.AppName, libraryPath);
+                LogLibraryEntryNotFound(platform, entry.AppName, libraryPath);
                 continue;
             }
 
             if (string.IsNullOrEmpty(title))
             {
                 skippedCount++;
-                GameNameNotFound(platform, entry.AppName, entry.InstallPath);
+                LogGameNameNotFound(platform, entry.AppName, entry.InstallPath);
                 continue;
             }
 
@@ -174,17 +172,16 @@ internal sealed partial class HeroicScanner : IGameScanner
     {
         var titles = new Dictionary<string, string>();
 
-        var libraryJsonResult = GameScanHelper.ReadAllText(libraryPath);
+        var libraryJsonResult = FileSystemHelper.ReadAllText(libraryPath);
 
         if (libraryJsonResult.ErrorType is ErrorType.FileNotFound)
         {
-            LibraryEmpty(platform, libraryPath);
+            LogLibraryEmpty(platform, libraryPath);
             return Result<Dictionary<string, string>>.Success(titles);
         }
 
         if (!libraryJsonResult.IsSuccess)
         {
-            HeroicLibraryReadFailure(platform, libraryPath, libraryJsonResult.Exception!);
             return Result<Dictionary<string, string>>.Error(libraryJsonResult.Message, libraryJsonResult.ErrorType,
                 libraryJsonResult.Exception);
         }
@@ -192,7 +189,6 @@ internal sealed partial class HeroicScanner : IGameScanner
         var libraryResult = HeroicLibraryParser.LibraryParser(libraryJsonResult.Value!, platform);
         if (!libraryResult.IsSuccess)
         {
-            HeroicLibraryReadFailure(platform, libraryPath, libraryResult.Exception!);
             return Result<Dictionary<string, string>>.Error(libraryResult.Message,
                 libraryResult.ErrorType, libraryResult.Exception);
         }

@@ -29,8 +29,8 @@ public sealed partial class FullLibraryRefreshUseCase : IFullLibraryRefreshUseCa
     private readonly RenoDXModDatabaseBuilder _renoDXModDatabaseBuilder;
     private readonly RenoDXCatalog _renoDXCatalog;
     private readonly GameEntryAssembler _gameEntryAssembler;
-    private readonly GameScannerOrchestrator _gameScannerOrchestrator;
     private readonly GameNativeBinaryInspector _gameNativeBinaryInspector;
+    private readonly GameScannerOrchestrator _gameScannerOrchestrator;
 
     private static readonly ParallelOptions s_artworkParallelOptions = new() { MaxDegreeOfParallelism = 4 };
 

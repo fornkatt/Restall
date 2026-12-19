@@ -71,6 +71,7 @@ internal sealed partial class EAScanner : IGameScanner
                 var publisherResult = ScanEALibrary(view + publisher);
                 if (!publisherResult.IsSuccess)
                 {
+                    LogEAScanFailure(view + publisher, publisherResult.Exception!);
                     entriesSkipped = true;
                     continue;
                 }
@@ -95,7 +96,6 @@ internal sealed partial class EAScanner : IGameScanner
         var keyResult = _registryReader.ReadLocalMachineKey(keyPath);
         if (!keyResult.IsSuccess)
         {
-            LogEAScanFailure(keyPath, keyResult.Exception!);
             return Result<ImmutableArray<ScannedGame>>.Error(keyResult.Message, keyResult.ErrorType,
                 keyResult.Exception);
         }

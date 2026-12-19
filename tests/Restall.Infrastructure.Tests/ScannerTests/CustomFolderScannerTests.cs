@@ -73,6 +73,7 @@ public sealed class CustomFolderScannerTests : IDisposable
         var result = await sut.ScanAsync(TestContext.Current.CancellationToken);
 
         // Assert
+        Assert.False(result.IsPartial);
         var game = Assert.Single(result.Value);
         Assert.Equal("Hades", game.Name);
     }

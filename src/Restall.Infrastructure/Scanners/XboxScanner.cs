@@ -7,114 +7,125 @@ using Restall.Application.Common.Enums;
 using Restall.Application.DTOs.GameScanDTOs;
 using Restall.Application.Interfaces.Driven;
 using Restall.Domain.Entities;
+using Restall.Infrastructure.Helpers;
+using Restall.Infrastructure.Interfaces;
+using Restall.Infrastructure.Scanners.Parsers;
 using System.Collections.Immutable;
-using System.Xml.Linq;
+
 
 namespace Restall.Infrastructure.Scanners;
 
-// TODO: surface Result/Result<T> in applicable methods. Use ErrorType, log at call-site if appropriate
-
 internal sealed partial class XboxScanner : IGameScanner
 {
+    private const string PackagesKeyPath = @"SOFTWARE\Microsoft\GamingServices\PackageRepository\Root";
+    private const string RootValueName = "Root";
+    private const string GameConfigFileName = "MicrosoftGame.config";
+
     private readonly ILogger<XboxScanner> _logger;
+    private readonly IRegistryReader _registryReader;
 
     public XboxScanner(
-        ILogger<XboxScanner> logger
+        ILogger<XboxScanner> logger,
+        IRegistryReader registryReader
     )
     {
         _logger = logger;
+        _registryReader = registryReader;
     }
 
     public GameSource Source => GameSource.XboxApp;
-    public SourceAvailability CheckAvailability() => SourceAvailability.Found();
+
+    public SourceAvailability CheckAvailability()
+    {
+        var keyResult = _registryReader.ReadLocalMachineKey(PackagesKeyPath);
+        if (!keyResult.IsSuccess)
+            return keyResult.ErrorType is ErrorType.PermissionDenied
+                ? SourceAvailability.AccessDenied(PackagesKeyPath, keyResult.Exception!)
+                : SourceAvailability.Found(PackagesKeyPath);
+        return keyResult.Value is null
+            ? SourceAvailability.NotFound(PackagesKeyPath)
+            : SourceAvailability.Found(PackagesKeyPath);
+    }
 
     public Task<Result<ImmutableArray<ScannedGame>>> ScanAsync(CancellationToken cancellationToken = default) =>
-        Task.Run(ScanXbox, cancellationToken);
+        Task.Run(ScanXboxLibrary, cancellationToken);
 
     private const Game.Platform Platform = Game.Platform.Xbox;
 
-    private Result<ImmutableArray<ScannedGame>> ScanXbox()
+
+    private Result<ImmutableArray<ScannedGame>> ScanXboxLibrary()
     {
         List<ScannedGame> games = [];
+        var skippedCount = 0;
+        var keyResult = _registryReader.ReadLocalMachineKey(PackagesKeyPath);
+        if (!keyResult.IsSuccess)
+            return Result<ImmutableArray<ScannedGame>>.Error(keyResult.Message, keyResult.ErrorType,
+                keyResult.Exception);
+        if (keyResult.Value is null)
+            return Result<ImmutableArray<ScannedGame>>.Success([]);
 
-        foreach (var xboxPath in GetXboxInstallPaths())
-            games.AddRange(ScanXboxLibrary(xboxPath));
-        return Result<ImmutableArray<ScannedGame>>.Success([.. games]);
 
-    }
-
-    private List<ScannedGame> ScanXboxLibrary(string installPath)
-    {
-        List<ScannedGame> games = [];
-
-        foreach (var gameDir in Directory.EnumerateDirectories(installPath))
+        foreach (var gameKey in keyResult.Value.SubKeys.SelectMany(k => k.SubKeys))
         {
-            var subDir = Path.GetFileName(gameDir);
-
-            try
+            var packageRoot = GameScanHelper.NormalizePath(
+                gameKey.StringValues.GetValueOrDefault(RootValueName)?.Replace(@"\\?\", string.Empty));
+            if (packageRoot is null)
             {
-                var contentDir = Path.Combine(gameDir, "Content");
-
-                if (!Directory.Exists(contentDir))
-                {
-                    LogXboxContentDirNotFound(subDir, gameDir);
-                    continue;
-                }
-
-                var configPath = Path.Combine(gameDir, "Content", "MicrosoftGame.config");
-
-                if (!File.Exists(configPath))
-                {
-                    LogXboxGameConfigNotFound(subDir, configPath);
-                    continue;
-                }
-
-                var (name, storeId, iconFile) = ParseMicrosoftGameConfig(configPath);
-                var resolvedName = name ?? Path.GetFileName(gameDir);
-
-                if (string.IsNullOrWhiteSpace(resolvedName))
-                {
-                    LogXboxGameNameNotFound(gameDir);
-                    continue;
-                }
-
-                var iconPath = iconFile is not null ? Path.Combine(gameDir, "Content", iconFile) : null;
-
-                games.Add(new ScannedGame(
-                    resolvedName,
-                    gameDir,
-                    Platform,
-                    storeId,
-                    ExecutableHint: contentDir));
+                continue;
             }
-            catch (Exception ex)
+
+            var linkResult = FileSystemHelper.ResolveLink(packageRoot);
+            if (linkResult.ErrorType is ErrorType.DirectoryNotFound) continue;
+            if (!linkResult.IsSuccess)
             {
-                LogXboxScanFailure(gameDir, ex);
+                LogXboxGameFolderResolveFailure(packageRoot, linkResult.Exception!);
+                skippedCount++;
+                continue;
             }
+
+            var contentDir = GameScanHelper.NormalizePath(linkResult.Value)!;
+            var configPath = Path.Combine(contentDir, GameConfigFileName);
+            var configTextResult = FileSystemHelper.ReadAllText(configPath);
+            if (configTextResult.ErrorType is ErrorType.FileNotFound)
+            {
+                LogXboxGameConfigNotFound(gameKey.Name, configPath);
+                continue;
+            }
+
+            if (!configTextResult.IsSuccess)
+            {
+                LogXboxGameConfigReadFailure(configPath, configTextResult.Exception!);
+                skippedCount++;
+                continue;
+            }
+
+            var configResult = MicrosoftGameConfigParser.ConfigParser(configTextResult.Value!);
+            if (!configResult.IsSuccess)
+            {
+                LogXboxGameConfigParseFailure(configPath, configResult.Exception!);
+                skippedCount++;
+                continue;
+            }
+
+            var config = configResult.Value!;
+            if (string.IsNullOrWhiteSpace(config.Name))
+            {
+                LogXboxGameNameNotFound(contentDir);
+                skippedCount++;
+                continue;
+            }
+
+            games.Add(new ScannedGame(
+                config.Name,
+                contentDir,
+                Platform,
+                config.StoreId
+            ));
         }
 
-        return games;
+        if (skippedCount > 0)
+            return Result<ImmutableArray<ScannedGame>>.Partial([.. games],
+                warningType: WarningType.GameScanEntriesSkipped);
+        return Result<ImmutableArray<ScannedGame>>.Success([.. games]);
     }
-
-
-    private static (string? name, string? storeId, string? iconFile) ParseMicrosoftGameConfig(string configPath)
-    {
-        var document = XDocument.Load(configPath);
-        var nameSpace = document.Root?.Name.Namespace ?? XNamespace.None;
-        var shellVisuals = document.Root?.Element(nameSpace + "ShellVisuals");
-
-        var name = shellVisuals?.Attribute("DefaultDisplayName")?.Value;
-        var iconFile = shellVisuals?.Attribute("Square44x44Logo")?.Value;
-
-        var storeId = document.Root?.Element(nameSpace + "StoreId")?.Value;
-
-        return (name, storeId, iconFile);
-    }
-
-    private static List<string> GetXboxInstallPaths() =>
-        DriveInfo.GetDrives()
-            .Where(d => d.DriveType == DriveType.Fixed && d.IsReady)
-            .Select(d => Path.Combine(d.RootDirectory.FullName, "XboxGames"))
-            .Where(Directory.Exists).ToList();
-
 }

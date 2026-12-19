@@ -10,44 +10,40 @@ namespace Restall.Infrastructure.Scanners;
 internal sealed partial class HeroicScanner
 {
     [LoggerMessage(EventId = 2300, Level = LogLevel.Error,
-        Message = "Failed to read the {Platform} Heroic library file \"{LibraryPath}\"")]
-    private partial void HeroicLibraryReadFailure(Game.Platform platform,
-        string libraryPath, Exception ex);
+        Message = "Failed to scan the {Platform} Heroic library — Service returned: \"{ErrorMessage}\"")]
+    private partial void LogHeroicLibraryScanFailure(Game.Platform platform, string? errorMessage,
+        Exception? ex);
 
-    [LoggerMessage(EventId = 2301, Level = LogLevel.Error,
-        Message = "Failed to read the {Platform} Heroic 'installed.json' file in \"{InstalledJsonPath}\"")]
-    private partial void InstalledJsonReadFailure(Game.Platform platform,
-        string installedJsonPath, Exception ex);
+    [LoggerMessage(EventId = 2301, Level = LogLevel.Warning,
+        Message = "Could not find the app name for {Platform} Heroic game at \"{InstallPath}\"")]
+    private partial void LogAppNameNotFound(Game.Platform platform, string installPath);
+
+    [LoggerMessage(EventId = 2302, Level = LogLevel.Warning,
+        Message = "Could not find the install path for {Platform} Heroic game with app name: \"{AppName}\"")]
+    private partial void LogInstallPathNotFound(Game.Platform platform,
+        string? appName);
 
     [LoggerMessage(EventId = 2303, Level = LogLevel.Warning,
-        Message = "Could not find the app name for {Platform} Heroic game at \"{InstallPath}\"")]
-    private partial void AppNameNotFound(Game.Platform platform, string installPath);
+        Message =
+            "Could not find the name for {Platform} Heroic game with \"{AppName}\" at: \"{InstallPath}\"")]
+    private partial void LogGameNameNotFound(Game.Platform platform, string appName,
+        string installPath);
 
     [LoggerMessage(EventId = 2304, Level = LogLevel.Warning,
-        Message = "Could not find the install path for {Platform} Heroic game with app name: \"{AppName}\"")]
-    private partial void InstallPathNotFound(Game.Platform platform,
-        string? appName);
+        Message = "Could not find {Platform} Heroic library file \"{LibraryPath}\"" +
+                  " — all {Platform} Heroic games will be skipped")]
+    private partial void LogLibraryEmpty(Game.Platform platform,
+        string libraryPath);
 
     [LoggerMessage(EventId = 2305, Level = LogLevel.Warning,
         Message =
-            "Could not find the name for {Platform} Heroic game with \"{AppName}\" at: \"{InstallPath}\"")]
-    private partial void GameNameNotFound(Game.Platform platform, string appName,
-        string installPath);
-
-    [LoggerMessage(EventId = 2306, Level = LogLevel.Warning,
-        Message = "Could not find {Platform} Heroic library file \"{LibraryPath}\"" +
-                  " — all {Platform} Heroic games will be skipped")]
-    private partial void LibraryEmpty(Game.Platform platform,
-        string libraryPath);
-
-    [LoggerMessage(EventId = 2307, Level = LogLevel.Warning,
-        Message =
             "Could not find library entry for {Platform} Heroic game \"{AppName}\" in \"{LibraryPath}\"")]
-    private partial void LibraryEntryNotFound(Game.Platform platform,
+    private partial void LogLibraryEntryNotFound(Game.Platform platform,
         string? appName, string libraryPath);
 
-    [LoggerMessage(EventId = 2308, Level = LogLevel.Debug,
+    [LoggerMessage(EventId = 2306, Level = LogLevel.Debug,
         Message = "No entries found in {Platform} Heroic installed file \"{InstalledJsonPath}\"")]
-    private partial void InstalledEmpty(Game.Platform platform,
+    private partial void LogInstalledEmpty(Game.Platform platform,
         string installedJsonPath);
+
 }

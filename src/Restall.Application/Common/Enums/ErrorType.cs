@@ -15,6 +15,7 @@ public enum ErrorType
     // Filesystem
     PermissionDenied,
     FileSystemError,
+    DirectoryNotFound,
 
     //Network
     DownloadFailed,
@@ -32,5 +33,9 @@ public enum ErrorType
     JsonArrayNotFound,
 
     // Registry
-    RegistryReadFailure
+    RegistryReadFailure,
+
+    // XML
+    XmlParseFailure,
+
 }

@@ -5,6 +5,7 @@ using Microsoft.Extensions.Logging;
 using Restall.Application.Common;
 using Restall.Application.Common.Enums;
 using Restall.Application.DTOs.GameScanDTOs;
+using Restall.Application.Helpers;
 using Restall.Application.Interfaces.Driven;
 using Restall.Domain.Entities;
 using Restall.Infrastructure.DTOs;
@@ -51,7 +52,7 @@ internal sealed partial class EpicScanner : IGameScanner
     {
         List<ScannedGame> games = [];
         var skippedCount = 0;
-        var filesResult = GameScanHelper.GetFiles(manifestDir, EpicManifestSearchPattern);
+        var filesResult = FileSystemHelper.GetFiles(manifestDir, EpicManifestSearchPattern);
         if (!filesResult.IsSuccess)
             return Result<ImmutableArray<ScannedGame>>.Error(filesResult.Message, filesResult.ErrorType,
                 filesResult.Exception);
@@ -59,10 +60,10 @@ internal sealed partial class EpicScanner : IGameScanner
         foreach (var file in filesResult.Value!)
         {
             var item = Path.GetFileNameWithoutExtension(file);
-            var contentResult = GameScanHelper.ReadAllText(file);
+            var contentResult = FileSystemHelper.ReadAllText(file);
             if (!contentResult.IsSuccess)
             {
-                LogEpicManifestScanFailure(file, contentResult.Exception!);
+                LogEpicManifestReadFailure(file, contentResult.Exception!);
                 skippedCount++;
                 continue;
             }
@@ -70,7 +71,7 @@ internal sealed partial class EpicScanner : IGameScanner
             var manifestResult = EpicManifestParser.ManifestParser(contentResult.Value!);
             if (!manifestResult.IsSuccess)
             {
-                LogEpicManifestScanFailure(file, manifestResult.Exception!);
+                LogEpicManifestParseFailure(file, manifestResult.Exception!);
                 skippedCount++;
                 continue;
             }
@@ -79,7 +80,7 @@ internal sealed partial class EpicScanner : IGameScanner
 
             if (string.IsNullOrEmpty(manifest.DisplayName))
             {
-                LogEpicGameNameNotFound(file, item);
+                LogEpicGameNameNotFound(file);
                 skippedCount++;
                 continue;
             }
@@ -106,7 +107,7 @@ internal sealed partial class EpicScanner : IGameScanner
                 continue;
             }
 
-            if (GameScanHelper.NonGame(installPath)) continue;
+            if (NonGameFilter.NonGame(installPath)) continue;
 
             games.Add(new ScannedGame(
                 manifest.DisplayName,

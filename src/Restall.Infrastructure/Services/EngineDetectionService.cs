@@ -134,7 +134,7 @@ internal sealed partial class EngineDetectionService : IEngineDetectionService
             if (maxDepth > 0)
                 foreach (var sub in Directory.GetDirectories(folder))
                 {
-                    if (GameScanHelper.NonGame(Path.GetFileName(sub)))
+                    if (NonGameFilter.NonGame(Path.GetFileName(sub)))
                         continue;
 
                     var filePath = FindFileShallow(sub, pattern, maxDepth - 1);
@@ -189,7 +189,7 @@ internal sealed partial class EngineDetectionService : IEngineDetectionService
                 foreach (var sub in Directory.GetDirectories(dir))
                 {
                     var folderName = Path.GetFileName(sub);
-                    if (!GameScanHelper.NonGame(folderName))
+                    if (!NonGameFilter.NonGame(folderName))
                         queue.Enqueue((sub, depth + 1));
                 }
             }

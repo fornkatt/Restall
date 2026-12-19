@@ -19,7 +19,6 @@ namespace Restall.Application.Tests.UseCaseTests;
 
 public class FullLibraryRefreshUseCaseTests
 {
-    private readonly FakeGameDetectionService _gameDetectionService = new();
     private readonly FakeGameScanner _testScanner = new(GameSource.Steam);
     private readonly FakeEngineDetectionService _engineDetectionService = new();
     private readonly FakeGameNativeBinaryReader _gameNativeBinaryReader = new();
@@ -318,7 +317,6 @@ public class FullLibraryRefreshUseCaseTests
         };
         _testScanner.ReturnGames(new ScannedGame("Test Game", Path.Combine("games", "Test Game"), Game.Platform.Steam,
             "1"));
-        _gameDetectionService.ReturnGames(testGame);
         _parseService.ReturnReShadeVersions(["6.5.0"]);
         _parseService.ReturnSnapshot(s_snapshot);
         _parseService.ReturnNightlies([]);
@@ -337,9 +335,9 @@ public class FullLibraryRefreshUseCaseTests
             _renoDXModSourceService,
             new RenoDXModDatabaseBuilder(NullLogger<RenoDXModDatabaseBuilder>.Instance),
             _renoDXCatalog,
+            new GameScannerOrchestrator([_testScanner], NullLogger<GameScannerOrchestrator>.Instance),
             new GameEntryAssembler(NullLogger<GameEntryAssembler>.Instance, _renoDXCatalog,
                 new FakeUpdateCheckService()),
             new GameNativeBinaryInspector(_gameNativeBinaryReader));
-                new FakeUpdateCheckService()),
-            new GameScannerOrchestrator([_testScanner], NullLogger<GameScannerOrchestrator>.Instance));
+
 }
