@@ -129,7 +129,9 @@ public class App : Avalonia.Application
 
     private static void ConfigureServices(IServiceCollection services)
     {
-        services.AddApplicationServices();
+        services.AddApplicationServices(
+            s_cacheDirectory,
+            s_downloadCacheDirectory);
         services.AddInfrastructureServices(
             logsDirectory: s_logsDirectory,
             cacheDirectory: s_cacheDirectory,

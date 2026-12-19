@@ -7,14 +7,9 @@ namespace Restall.Application.Interfaces.Driven;
 
 public interface IPathService
 {
-    string GetReShadeCachePath(ReShade reShade);
     string GetRenoDXSnapshotDownloadPath(string snapshotVersion, string addonFilename);
     string GetRenoDXNightlyDownloadPath(string nightlyVersion, string addonFilename);
     string GetRenoDXDirectDownloadPath(string addonFilename);
-
-    string GetReShadeDownloadCacheDirectory(ReShade.Branch branch);
-    string GetReShadeInstallerFilePath(ReShade.Branch branch, string version);
-    string GetReShadeExtractedFilePath(ReShade reShade);
 
     IReadOnlyList<string> GetSteamLinuxPaths();
     string GetEpicInstallPath();

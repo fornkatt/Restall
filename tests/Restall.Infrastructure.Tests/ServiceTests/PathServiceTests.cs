@@ -7,10 +7,9 @@ namespace Restall.Infrastructure.Tests.ServiceTests;
 
 public class PathServiceTests
 {
-    private const string CacheDirectory = "cache-root";
     private const string DownloadCacheDirectory = "download-cache-root";
 
-    private readonly PathService _sut = new(CacheDirectory, DownloadCacheDirectory);
+    private readonly PathService _sut = new(DownloadCacheDirectory);
 
     [Fact]
     public void GetRenoDXSnapshotDownloadPath_SnapshotVersion_ReturnsPathInVersionFolder()

@@ -14,14 +14,10 @@ internal sealed class PathService : IPathService
     private static readonly string s_commonAppDataDirectory =
         Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData);
 
-    private readonly string _reShadeCacheBaseDir;
-    private readonly string _reShadeDownloadCacheBaseDir;
     private readonly string _renoDXDownloadCacheBaseDir;
 
-    public PathService(string cacheDirectory, string downloadCacheDirectory)
+    public PathService(string downloadCacheDirectory)
     {
-        _reShadeCacheBaseDir = Path.Combine(cacheDirectory, "ReShade");
-        _reShadeDownloadCacheBaseDir = Path.Combine(downloadCacheDirectory, "ReShade");
         _renoDXDownloadCacheBaseDir = Path.Combine(downloadCacheDirectory, "RenoDX");
     }
 
@@ -53,11 +49,6 @@ internal sealed class PathService : IPathService
         _ => throw new ArgumentOutOfRangeException(nameof(platform), "Unsupported Platform")
     };
 
-
-
-    public string GetReShadeCachePath(ReShade reShade) =>
-        Path.Combine(_reShadeCacheBaseDir, reShade.BranchName.ToString(), reShade.Version!);
-
     public string GetRenoDXSnapshotDownloadPath(string snapshotVersion, string addonFilename) =>
         Path.Combine(_renoDXDownloadCacheBaseDir, nameof(RenoDX.Branch.Snapshot), snapshotVersion, addonFilename);
 
@@ -66,13 +57,4 @@ internal sealed class PathService : IPathService
 
     public string GetRenoDXDirectDownloadPath(string addonFilename) =>
         Path.Combine(_renoDXDownloadCacheBaseDir, nameof(RenoDX.Branch.Direct), addonFilename);
-
-    public string GetReShadeDownloadCacheDirectory(ReShade.Branch branch) =>
-        Path.Combine(_reShadeDownloadCacheBaseDir, branch.ToString());
-
-    public string GetReShadeInstallerFilePath(ReShade.Branch branch, string version) =>
-        Path.Combine(GetReShadeDownloadCacheDirectory(branch), $"ReShade_Setup_{version}_Addon.exe");
-
-    public string GetReShadeExtractedFilePath(ReShade reShade) =>
-        Path.Combine(GetReShadeCachePath(reShade), reShade.OriginalFileName);
 }

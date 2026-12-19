@@ -38,4 +38,7 @@ public sealed class ReShade
 
     public static string GetAsiFilename(Architecture architecture) =>
         $"ReShade{(int)architecture}.asi";
+
+    public static string GetInstallerFilename(string version) =>
+        $"ReShade_Setup_{version}_Addon.exe";
 }

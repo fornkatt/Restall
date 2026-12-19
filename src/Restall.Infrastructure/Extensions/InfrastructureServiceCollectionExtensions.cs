@@ -30,7 +30,7 @@ public static class InfrastructureServiceCollectionExtensions
     {
         services.ConfigureLogging(logsDirectory);
 
-        services.AddSingleton<IPathService>(new PathService(cacheDirectory, downloadCacheDirectory));
+        services.AddSingleton<IPathService>(new PathService(downloadCacheDirectory));
 
         services.AddSingleton<IUpdateCheckService, UpdateCheckService>();
 
