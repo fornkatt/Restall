@@ -6,7 +6,6 @@ using Restall.Application.Common;
 using Restall.Application.Common.Enums;
 using Restall.Application.DTOs;
 using Restall.Application.Interfaces.Driven;
-using Restall.Domain.Entities;
 using System.Collections.Concurrent;
 
 namespace Restall.Infrastructure.Services;
@@ -15,25 +14,21 @@ internal sealed partial class DownloadService : IDownloadService
 {
     internal const string HttpClientName = nameof(DownloadService);
 
-    private const string ReShadeStartUrl = "https://reshade.me/downloads/ReShade_Setup_";
-    private const string ReShadeEndUrl = "_Addon.exe";
+    private const string ReShadeDownloadsUrl = "https://reshade.me/downloads/";
 
     private readonly ConcurrentDictionary<string, SemaphoreSlim> _downloadLocks = new();
     private readonly IHttpClientFactory _clientFactory;
     private readonly ILogger<DownloadService> _logger;
-    private readonly IPathService _pathService;
 
     internal TimeSpan StallTimeout { get; init; } = TimeSpan.FromSeconds(30);
 
     public DownloadService(
         ILogger<DownloadService> logger,
-        IHttpClientFactory clientFactory,
-        IPathService pathService
+        IHttpClientFactory clientFactory
     )
     {
         _logger = logger;
         _clientFactory = clientFactory;
-        _pathService = pathService;
     }
 
     public async Task<Result> DownloadAsync(Uri url, string destinationPath,
@@ -89,14 +84,13 @@ internal sealed partial class DownloadService : IDownloadService
         return Result.Success();
     }
 
-    public async Task<Result> DownloadReShadeAsync(ReShade.Branch branch, string version,
+    public async Task<Result> DownloadReShadeAsync(string installerFilename, string destinationPath,
         IProgress<DownloadProgressReport>? progress = null)
     {
-        var downloadUrl = $"{ReShadeStartUrl}{version}{ReShadeEndUrl}";
-        var installerPath = _pathService.GetReShadeInstallerFilePath(branch, version);
+        var downloadUrl = $"{ReShadeDownloadsUrl}{installerFilename}";
 
-        return await DownloadFileAsync(downloadUrl, Path.GetDirectoryName(installerPath)!,
-            Path.GetFileName(installerPath), progress);
+        return await DownloadFileAsync(downloadUrl, Path.GetDirectoryName(destinationPath)!,
+            Path.GetFileName(destinationPath), progress);
     }
 
     private async Task DownloadToFileAsync(Uri url, string tempPath, string filename,

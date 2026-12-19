@@ -17,31 +17,36 @@ namespace Restall.Application.UseCases;
 
 public sealed class InstallReShadeUseCase : IInstallReShadeUseCase
 {
+    private const string ReShadeFolderName = "ReShade";
+
     private readonly ILogger<InstallReShadeUseCase> _logger;
-    private readonly IPathService _pathService;
     private readonly IDownloadService _downloadService;
     private readonly IFileExtractionService _fileExtractionService;
     private readonly IModInstallService _modInstallService;
     private readonly IFileService _fileService;
     private readonly GameEntryAssembler _gameEntryAssembler;
+    private readonly string _extractionCacheDirectory;
+    private readonly string _installerCacheDirectory;
 
     public InstallReShadeUseCase(
         ILogger<InstallReShadeUseCase> logger,
-        IPathService pathService,
         IDownloadService downloadService,
         IFileExtractionService fileExtractionService,
         IModInstallService modInstallService,
         IFileService fileService,
-        GameEntryAssembler gameEntryAssembler
+        GameEntryAssembler gameEntryAssembler,
+        string cacheDirectory,
+        string downloadCacheDirectory
     )
     {
         _logger = logger;
-        _pathService = pathService;
         _downloadService = downloadService;
         _fileExtractionService = fileExtractionService;
         _modInstallService = modInstallService;
         _fileService = fileService;
         _gameEntryAssembler = gameEntryAssembler;
+        _extractionCacheDirectory = Path.Combine(cacheDirectory, ReShadeFolderName);
+        _installerCacheDirectory = Path.Combine(downloadCacheDirectory, ReShadeFolderName);
     }
 
     public async Task<ModOperationResponse> ExecuteAsync(InstallReShadeRequest request,
@@ -60,11 +65,14 @@ public sealed class InstallReShadeUseCase : IInstallReShadeUseCase
             SelectedFilename = request.SelectedFilename
         };
 
-        var extractedFilePath = _pathService.GetReShadeExtractedFilePath(reShade);
+        var extractionDirectory = GetExtractionDirectory(request.Branch, request.Version);
+        var extractedFilePath = Path.Combine(extractionDirectory, reShade.OriginalFileName);
 
         if (!File.Exists(extractedFilePath))
         {
-            var downloadResult = await EnsureDownloadedAsync(reShade, progress);
+            var installerFilename = ReShade.GetInstallerFilename(request.Version);
+            var installerPath = GetInstallerPath(request.Branch, installerFilename);
+            var downloadResult = await EnsureDownloadedAsync(installerFilename, installerPath, progress);
 
             if (!downloadResult.IsSuccess)
             {
@@ -85,17 +93,13 @@ public sealed class InstallReShadeUseCase : IInstallReShadeUseCase
                     _ => "Failed to download ReShade installer. Check logs for details."
                 };
 
-                _logger.ModDownloadFailure("ReShade", _pathService.GetReShadeDownloadCacheDirectory(reShade.BranchName),
-                    downloadResult.Message, downloadResult.Exception);
+                _logger.ModDownloadFailure("ReShade", installerPath, downloadResult.Message, downloadResult.Exception);
 
                 return new ModOperationResponse(false, request.Game, userMessage);
             }
 
-            var installerPath = _pathService.GetReShadeInstallerFilePath(reShade.BranchName, reShade.Version);
-            var extractedCacheDir = _pathService.GetReShadeCachePath(reShade);
-
-            var extractionResult = _fileExtractionService.ExtractFiles(installerPath,
-                [reShade.OriginalFileName], extractedCacheDir);
+            var extractionResult = _fileExtractionService.ExtractFiles(installerPath, [reShade.OriginalFileName],
+                extractionDirectory);
 
             if (!extractionResult.IsSuccess)
             {
@@ -119,7 +123,7 @@ public sealed class InstallReShadeUseCase : IInstallReShadeUseCase
                     _ => "An unexpected error occured during file extraction. Check logs for more details."
                 };
 
-                _logger.ModExtractionFailure("ReShade", extractedCacheDir, extractionResult.Message,
+                _logger.ModExtractionFailure("ReShade", extractionDirectory, extractionResult.Message,
                     extractionResult.Exception);
 
                 return new ModOperationResponse(false, request.Game, userMessage);
@@ -184,13 +188,18 @@ public sealed class InstallReShadeUseCase : IInstallReShadeUseCase
             GameEntry: _gameEntryAssembler.Assemble(result.Value!));
     }
 
-    private async Task<Result> EnsureDownloadedAsync(ReShade reShade, IProgress<DownloadProgressReport>? progress)
+    private async Task<Result> EnsureDownloadedAsync(string installerFilename, string installerPath,
+        IProgress<DownloadProgressReport>? progress)
     {
-        var installerPath = _pathService.GetReShadeInstallerFilePath(reShade.BranchName, reShade.Version!);
-
         if (File.Exists(installerPath))
             return Result.Success();
 
-        return await _downloadService.DownloadReShadeAsync(reShade.BranchName, reShade.Version!, progress);
+        return await _downloadService.DownloadReShadeAsync(installerFilename, installerPath, progress);
     }
+
+    private string GetExtractionDirectory(ReShade.Branch branch, string version) =>
+        Path.Combine(_extractionCacheDirectory, branch.ToString(), version);
+
+    private string GetInstallerPath(ReShade.Branch branch, string installerFilename) =>
+        Path.Combine(_installerCacheDirectory, branch.ToString(), installerFilename);
 }

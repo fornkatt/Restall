@@ -123,7 +123,7 @@ public class DownloadServiceTests : IDisposable
     }
 
     private static DownloadService CreateService(FakeHttpMessageHandler handler, TimeSpan? stallTimeout = null) =>
-        new(NullLogger<DownloadService>.Instance, new FakeHttpClientFactory(handler), pathService: null!)
+        new(NullLogger<DownloadService>.Instance, new FakeHttpClientFactory(handler))
         {
             StallTimeout = stallTimeout ?? TimeSpan.FromSeconds(3)
         };

@@ -78,6 +78,9 @@
       <Compile Update="Services\GameNativeBinaryReader.Logging.cs">
         <DependentUpon>GameNativeBinaryReader.cs</DependentUpon>
       </Compile>
+      <Compile Update="Stores\JsonCustomGameFolderStore.Logging.cs">
+        <DependentUpon>JsonCustomGameFolderStore.cs</DependentUpon>
+      </Compile>
     </ItemGroup>
 
     <ItemGroup>

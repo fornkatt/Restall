@@ -1,8 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Johan Lager & Kristofer Sell & Filip Klaic
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-using Restall.Application.Interfaces.Driven;
-using Restall.Infrastructure.Services;
 using Serilog;
 using Serilog.Configuration;
 using Serilog.Core;
@@ -20,32 +18,31 @@ public static class SerilogSetup
 
     private const string ShortContextExpression = "Substring(SourceContext, LastIndexOf(SourceContext, '.') + 1)";
 
-    public static void CreateBootstrapLogger()
+    public static void CreateBootstrapLogger(string logsDirectory)
     {
-        var pathService = new PathService();
         var config = CreateBaseConfiguration().MinimumLevel.Information();
-        AddLogFile(config.WriteTo, pathService);
+        AddLogFile(config.WriteTo, logsDirectory);
         Log.Logger = config.CreateLogger();
     }
 
-    public static void ReplaceBootstrapLogger(IPathService pathService, LoggingLevelSwitch levelSwitch)
+    public static void ReplaceBootstrapLogger(string logsDirectory, LoggingLevelSwitch levelSwitch)
     {
         Log.CloseAndFlush();
         Log.Logger = CreateBaseConfiguration()
             .MinimumLevel.ControlledBy(levelSwitch)
             .MinimumLevel.Override("Microsoft.Extensions.Http", LogEventLevel.Warning)
             .MinimumLevel.Override("System.Net.Http", LogEventLevel.Information)
-            .WriteTo.Async(a => AddLogFile(a, pathService))
+            .WriteTo.Async(a => AddLogFile(a, logsDirectory))
             .CreateLogger();
     }
 
     private static LoggerConfiguration CreateBaseConfiguration() =>
         new LoggerConfiguration().Enrich.WithComputed("ShortContext", ShortContextExpression);
 
-    private static void AddLogFile(LoggerSinkConfiguration writeTo, IPathService pathService) =>
+    private static void AddLogFile(LoggerSinkConfiguration writeTo, string logDirectory) =>
         writeTo.File(
             new ExpressionTemplate(OutputTemplate),
-            Path.Combine(pathService.GetDefaultLogPath(), LogFilename),
+            Path.Combine(logDirectory, LogFilename),
             rollingInterval: RollingInterval.Day,
             retainedFileCountLimit: 10);
 }

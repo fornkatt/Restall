@@ -4,7 +4,6 @@
 using Restall.Application.Common;
 using Restall.Application.Common.Enums;
 using Restall.Application.DTOs;
-using Restall.Domain.Entities;
 
 namespace Restall.Application.Interfaces.Driven;
 
@@ -32,7 +31,7 @@ public interface IDownloadService
         CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Downloads the specified ReShade version from a specific branch.
+    /// Downloads the ReShade installer with the given filename to the destination path.
     /// <br/>
     /// <para>
     /// Possible ResultErrors:
@@ -46,6 +45,6 @@ public interface IDownloadService
     /// <see cref="ErrorType.DownloadFailed"/>
     /// </para>
     /// </summary>
-    Task<Result> DownloadReShadeAsync(ReShade.Branch branch, string version,
+    Task<Result> DownloadReShadeAsync(string installerFilename, string destinationPath,
         IProgress<DownloadProgressReport>? progress = null);
 }

@@ -21,7 +21,6 @@
 */
 
 using Avalonia;
-using Restall.Infrastructure.Startup;
 using Restall.UI.ErrorHandling;
 using Serilog;
 using System;
@@ -39,7 +38,7 @@ sealed class Program
     [STAThread]
     public static int Main(string[] args)
     {
-        SerilogSetup.CreateBootstrapLogger();
+        App.CreateBootstrapLogger();
         RegisterCrashHandlers();
         Log.ForContext<Program>().Information("Restall starting on {OS} ({Runtime})",
             RuntimeInformation.OSDescription, RuntimeInformation.FrameworkDescription);

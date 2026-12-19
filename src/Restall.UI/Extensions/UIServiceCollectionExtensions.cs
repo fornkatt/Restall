@@ -14,7 +14,7 @@ namespace Restall.UI.Extensions;
 
 public static class UIServiceCollectionExtensions
 {
-    public static IServiceCollection AddUIServices(this IServiceCollection services)
+    public static IServiceCollection AddUIServices(this IServiceCollection services, string logsDirectory)
     {
         services
             .AddSingleton<IImageResizeService, ImageResizeService>()
@@ -35,7 +35,7 @@ public static class UIServiceCollectionExtensions
                 sp.GetRequiredService<IOpenWebLinkUseCase>(),
                 sp.GetRequiredService<IFileExplorerService>(),
                 sp.GetRequiredService<TimeProvider>(),
-                sp.GetRequiredService<IPathService>().GetDefaultLogPath()))
+                logsDirectory))
             .AddSingleton<UnhandledExceptionTriage>()
             .AddSingleton<UnhandledExceptionHandler>();
 

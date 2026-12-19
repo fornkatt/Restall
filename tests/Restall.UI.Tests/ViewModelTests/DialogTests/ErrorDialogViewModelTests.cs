@@ -8,7 +8,7 @@ namespace Restall.UI.Tests.ViewModelTests.DialogTests;
 
 public class ErrorDialogViewModelTests
 {
-    private const string LogFolderPath = "/home/user/.local/share/Restall/Logs";
+    private const string LogFolderPath = "/home/user/.local/state/Restall/Logs";
 
     private readonly FakeOpenWebLinkUseCase _openWebLinkUseCase = new();
     private readonly FakeFileExplorerService _fileExplorerService = new();

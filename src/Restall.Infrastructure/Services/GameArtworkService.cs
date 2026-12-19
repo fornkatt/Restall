@@ -14,23 +14,25 @@ namespace Restall.Infrastructure.Services;
 // TODO(logging-refactor): just swap the logging implementations
 internal sealed partial class GameArtworkService : IGameArtworkService
 {
-    private readonly IPathService _pathService;
+    private const string ArtworkFolderName = "Artwork";
+    private const string CoverFilename = "cover.png";
+    private const string IconFilename = "icon.png";
+
     private readonly IGameCoverService _gameCoverService;
     private readonly IGameIconService _gameIconService;
     private readonly ILogger<GameArtworkService> _logger;
+    private readonly string _artworkDirectory;
 
     public GameArtworkService(
-        IPathService pathService,
         IGameCoverService gameCoverService,
         IGameIconService gameIconService,
-        ILogger<GameArtworkService> logger)
+        ILogger<GameArtworkService> logger,
+        string cacheDirectory)
     {
-        _pathService = pathService;
+        _artworkDirectory = Path.Combine(cacheDirectory, ArtworkFolderName);
         _gameCoverService = gameCoverService;
         _gameIconService = gameIconService;
         _logger = logger;
-
-        Directory.CreateDirectory(pathService.GetArtworkCacheDirectory());
     }
 
     public async Task EnrichGameArtworkAsync(Game game)
@@ -38,11 +40,11 @@ internal sealed partial class GameArtworkService : IGameArtworkService
         try
         {
             var slug = GameNameHelper.NormalizeName(game.Name ?? string.Empty);
-            var coverPath = _pathService.GetGameArtworkCover(slug);
-            var iconPath = _pathService.GetGameArtThumbnailPath(slug);
+            var gameArtworkDirectory = Path.Combine(_artworkDirectory, slug);
+            var coverPath = Path.Combine(gameArtworkDirectory, CoverFilename);
+            var iconPath = Path.Combine(gameArtworkDirectory, IconFilename);
 
-            Directory.CreateDirectory(Path.GetDirectoryName(coverPath)!);
-            Directory.CreateDirectory(Path.GetDirectoryName(iconPath)!);
+            Directory.CreateDirectory(gameArtworkDirectory);
 
             await _gameCoverService.DownloadCoverIfMissingAsync(game, coverPath);
 
