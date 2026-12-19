@@ -25,7 +25,8 @@ public static class InfrastructureServiceCollectionExtensions
         this IServiceCollection services,
         string logsDirectory,
         string cacheDirectory,
-        string dataDirectory)
+        string settingsDirectory,
+        string legacySettingsDirectory)
     {
         services.ConfigureLogging(logsDirectory);
 
@@ -37,7 +38,7 @@ public static class InfrastructureServiceCollectionExtensions
             .AddSingleton<IVersionCatalog, VersionCatalog>();
 
         services
-            .AddPlatformScanners(dataDirectory)
+            .AddPlatformScanners(settingsDirectory, legacySettingsDirectory)
             .AddSingleton<IEngineDetectionService, EngineDetectionService>()
             .AddSingleton<IGameDetectionService, GameDetectionService>()
             .AddSingleton<IModDetectionService, ModDetectionService>()
@@ -77,10 +78,13 @@ public static class InfrastructureServiceCollectionExtensions
     }
 
     private static IServiceCollection AddPlatformScanners(this IServiceCollection services,
-        string dataDirectory) =>
+        string settingsDirectory, string legacySettingsDirectory) =>
         services
-            .AddSingleton<ICustomGameFolderStore>(_ =>
-                new JsonCustomGameFolderStore(dataDirectory))
+            .AddSingleton<ICustomGameFolderStore>(sp =>
+                new JsonCustomGameFolderStore(
+                    sp.GetRequiredService<ILogger<JsonCustomGameFolderStore>>(),
+                    settingsDirectory,
+                    legacySettingsDirectory))
             .AddSingleton<ICustomGameFolderProvider>(sp => sp.GetRequiredService<ICustomGameFolderStore>())
             .AddSingleton<IPlatformScannerService, SteamScanner>()
             .AddSingleton<IPlatformScannerService, EpicScanner>()

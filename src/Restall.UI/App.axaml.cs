@@ -41,17 +41,21 @@ namespace Restall.UI;
 
 public class App : Avalonia.Application
 {
-    private const string DataFolderName = "Restall";
+    private const string AppFolderName = "Restall";
     private const string LogsFolderName = "Logs";
     private const string CacheFolderName = "Cache";
     private const string DownloadCacheFolderName = "DownloadCache";
 
-    private static readonly string s_dataDirectory =
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), DataFolderName);
+    private static readonly string s_settingsDirectory = GetAppDirectory(Environment.SpecialFolder.ApplicationData);
 
-    private static readonly string s_logsDirectory = Path.Combine(s_dataDirectory, LogsFolderName);
-    private static readonly string s_cacheDirectory = Path.Combine(s_dataDirectory, CacheFolderName);
-    private static readonly string s_downloadCacheDirectory = Path.Combine(s_dataDirectory, DownloadCacheFolderName);
+    private static readonly string s_localDataDirectory =
+        GetAppDirectory(Environment.SpecialFolder.LocalApplicationData);
+
+    private static readonly string s_logsDirectory = Path.Combine(s_localDataDirectory, LogsFolderName);
+    private static readonly string s_cacheDirectory = Path.Combine(s_localDataDirectory, CacheFolderName);
+
+    private static readonly string s_downloadCacheDirectory = Path.Combine(s_localDataDirectory,
+        DownloadCacheFolderName);
 
     internal static void CreateBootstrapLogger() => SerilogSetup.CreateBootstrapLogger(s_logsDirectory);
 
@@ -127,6 +131,9 @@ public class App : Avalonia.Application
         }
     }
 
+    private static string GetAppDirectory(Environment.SpecialFolder baseFolder) => Path.Combine(
+        Environment.GetFolderPath(baseFolder, Environment.SpecialFolderOption.DoNotVerify), AppFolderName);
+
     private static void ConfigureServices(IServiceCollection services)
     {
         services.AddApplicationServices(
@@ -135,7 +142,8 @@ public class App : Avalonia.Application
         services.AddInfrastructureServices(
             s_logsDirectory,
             s_cacheDirectory,
-            s_dataDirectory);
+            s_settingsDirectory,
+            s_localDataDirectory);
         services.AddUIServices(s_logsDirectory);
     }
 }
