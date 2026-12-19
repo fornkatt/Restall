@@ -44,18 +44,24 @@ public class App : Avalonia.Application
     private const string AppFolderName = "Restall";
     private const string LogsFolderName = "Logs";
     private const string CacheFolderName = "Cache";
-    private const string DownloadCacheFolderName = "DownloadCache";
+    private const string DownloadsFolderName = "Downloads";
 
     private static readonly string s_settingsDirectory = GetAppDirectory(Environment.SpecialFolder.ApplicationData);
 
     private static readonly string s_localDataDirectory =
         GetAppDirectory(Environment.SpecialFolder.LocalApplicationData);
 
-    private static readonly string s_logsDirectory = Path.Combine(s_localDataDirectory, LogsFolderName);
-    private static readonly string s_cacheDirectory = Path.Combine(s_localDataDirectory, CacheFolderName);
+    private static readonly string s_cacheDirectory = OperatingSystem.IsLinux()
+        ? GetXdgAppDirectory("XDG_CACHE_HOME", ".cache")
+        : Path.Combine(s_localDataDirectory, CacheFolderName);
 
-    private static readonly string s_downloadCacheDirectory = Path.Combine(s_localDataDirectory,
-        DownloadCacheFolderName);
+    private static readonly string s_downloadCacheDirectory = Path.Combine(s_cacheDirectory, DownloadsFolderName);
+
+    private static readonly string s_stateRootDirectory = OperatingSystem.IsLinux()
+        ? GetXdgAppDirectory("XDG_STATE_HOME", Path.Combine(".local", "state"))
+        : s_localDataDirectory;
+
+    private static readonly string s_logsDirectory = Path.Combine(s_stateRootDirectory, LogsFolderName);
 
     internal static void CreateBootstrapLogger() => SerilogSetup.CreateBootstrapLogger(s_logsDirectory);
 
@@ -133,6 +139,19 @@ public class App : Avalonia.Application
 
     private static string GetAppDirectory(Environment.SpecialFolder baseFolder) => Path.Combine(
         Environment.GetFolderPath(baseFolder, Environment.SpecialFolderOption.DoNotVerify), AppFolderName);
+
+    private static string GetXdgAppDirectory(string variableName, string defaultFolderInHome)
+    {
+        var value = Environment.GetEnvironmentVariable(variableName);
+        var homeDirectory = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile,
+            Environment.SpecialFolderOption.DoNotVerify);
+
+        var baseDirectory = value is not null && Path.IsPathFullyQualified(value)
+            ? value
+            : Path.Combine(homeDirectory, defaultFolderInHome);
+
+        return Path.Combine(baseDirectory, AppFolderName);
+    }
 
     private static void ConfigureServices(IServiceCollection services)
     {
