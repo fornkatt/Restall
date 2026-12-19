@@ -15,11 +15,11 @@ public sealed class JsonCustomGameFolderStoreTests : IDisposable
     public void AddFolder_StoreIsReloaded_ReturnsSavedFolder()
     {
         // Arrange
-        var sut = new JsonCustomGameFolderStore(FilePath);
+        var sut = new JsonCustomGameFolderStore(_tempDir);
 
         // Act
         sut.AddFolder("/Games");
-        var reloaded = new JsonCustomGameFolderStore(FilePath);
+        var reloaded = new JsonCustomGameFolderStore(_tempDir);
 
         // Assert
         var folder = Assert.Single(reloaded.GetFolders());
@@ -30,7 +30,7 @@ public sealed class JsonCustomGameFolderStoreTests : IDisposable
     public void AddFolder_SameFolderIsAddedTwice_StoresItOnce()
     {
         // Arrange
-        var sut = new JsonCustomGameFolderStore(FilePath);
+        var sut = new JsonCustomGameFolderStore(_tempDir);
 
         // Act
         sut.AddFolder("/Games");
@@ -47,7 +47,7 @@ public sealed class JsonCustomGameFolderStoreTests : IDisposable
         File.WriteAllText(FilePath, "this is not json");
 
         // Act
-        var sut = new JsonCustomGameFolderStore(FilePath);
+        var sut = new JsonCustomGameFolderStore(_tempDir);
 
         // Assert
         Assert.Empty(sut.GetFolders());
@@ -57,13 +57,13 @@ public sealed class JsonCustomGameFolderStoreTests : IDisposable
     public void AddFolder_DirectoryDoesNotExist_CreatesFile()
     {
         // Arrange
-        var filePath = Path.Combine(_tempDir, "NewFolder", "custom-game-folders.json");
-        var sut = new JsonCustomGameFolderStore(filePath);
+        var dataDirectory = Path.Combine(_tempDir, "NewFolder");
+        var sut = new JsonCustomGameFolderStore(dataDirectory);
 
         // Act
         sut.AddFolder("/Games");
 
         // Assert
-        Assert.True(File.Exists(filePath));
+        Assert.True(File.Exists(Path.Combine(dataDirectory, "custom-game-folders.json")));
     }
 }

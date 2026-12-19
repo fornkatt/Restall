@@ -7,15 +7,18 @@ namespace Restall.Infrastructure.Tests.ServiceTests;
 
 public class PathServiceTests
 {
-    private readonly PathService _sut = new();
+    private const string CacheDirectory = "cache-root";
+    private const string DownloadCacheDirectory = "download-cache-root";
+
+    private readonly PathService _sut = new(CacheDirectory, DownloadCacheDirectory);
 
     [Fact]
     public void GetRenoDXSnapshotDownloadPath_SnapshotVersion_ReturnsPathInVersionFolder()
     {
         var actual = _sut.GetRenoDXSnapshotDownloadPath("20261005", "renodx-game.addon64");
 
-        Assert.EndsWith(Path.Combine("DownloadCache", "RenoDX", "Snapshot", "20261005", "renodx-game.addon64"),
-            actual);
+        Assert.Equal(
+            Path.Combine(DownloadCacheDirectory, "RenoDX", "Snapshot", "20261005", "renodx-game.addon64"), actual);
     }
 
     [Fact]
@@ -23,7 +26,7 @@ public class PathServiceTests
     {
         var actual = _sut.GetRenoDXNightlyDownloadPath("20261005", "renodx-game.addon64");
 
-        Assert.EndsWith(Path.Combine("DownloadCache", "RenoDX", "Nightly", "20261005", "renodx-game.addon64"),
-            actual);
+        Assert.Equal(
+            Path.Combine(DownloadCacheDirectory, "RenoDX", "Nightly", "20261005", "renodx-game.addon64"), actual);
     }
 }

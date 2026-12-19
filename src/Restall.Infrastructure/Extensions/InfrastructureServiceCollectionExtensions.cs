@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Restall.Application.Interfaces.Driven;
 using Restall.Application.Services;
 using Restall.Infrastructure.Scanners;
@@ -20,9 +21,16 @@ public static class InfrastructureServiceCollectionExtensions
 {
     private static readonly TimeSpan s_requestTimeout = TimeSpan.FromSeconds(30);
 
-    public static IServiceCollection AddInfrastructureServices(this IServiceCollection services)
+    public static IServiceCollection AddInfrastructureServices(
+        this IServiceCollection services,
+        string logsDirectory,
+        string cacheDirectory,
+        string downloadCacheDirectory,
+        string dataDirectory)
     {
-        services.ConfigureLogging();
+        services.ConfigureLogging(logsDirectory);
+
+        services.AddSingleton<IPathService>(new PathService(cacheDirectory, downloadCacheDirectory));
 
         services.AddSingleton<IUpdateCheckService, UpdateCheckService>();
 
@@ -30,7 +38,7 @@ public static class InfrastructureServiceCollectionExtensions
             .AddSingleton<IVersionCatalog, VersionCatalog>();
 
         services
-            .AddPlatformScanners()
+            .AddPlatformScanners(dataDirectory)
             .AddSingleton<IEngineDetectionService, EngineDetectionService>()
             .AddSingleton<IGameDetectionService, GameDetectionService>()
             .AddSingleton<IModDetectionService, ModDetectionService>()
@@ -38,7 +46,11 @@ public static class InfrastructureServiceCollectionExtensions
 
         services
             .AddSingleton<IGameIconService, GameIconService>()
-            .AddSingleton<IGameArtworkService, GameArtworkService>();
+            .AddSingleton<IGameArtworkService>(sp => new GameArtworkService(
+                sp.GetRequiredService<IGameCoverService>(),
+                sp.GetRequiredService<IGameIconService>(),
+                sp.GetRequiredService<ILogger<GameArtworkService>>(),
+                cacheDirectory));
 
         services
             .AddSingleton<IModInstallService, ModInstallService>()
@@ -65,10 +77,11 @@ public static class InfrastructureServiceCollectionExtensions
         return services;
     }
 
-    private static IServiceCollection AddPlatformScanners(this IServiceCollection services) =>
+    private static IServiceCollection AddPlatformScanners(this IServiceCollection services,
+        string dataDirectory) =>
         services
-            .AddSingleton<ICustomGameFolderStore>(sp =>
-                new JsonCustomGameFolderStore(sp.GetRequiredService<IPathService>().GetCustomGameFoldersFilePath()))
+            .AddSingleton<ICustomGameFolderStore>(_ =>
+                new JsonCustomGameFolderStore(dataDirectory))
             .AddSingleton<ICustomGameFolderProvider>(sp => sp.GetRequiredService<ICustomGameFolderStore>())
             .AddSingleton<IPlatformScannerService, SteamScanner>()
             .AddSingleton<IPlatformScannerService, EpicScanner>()
@@ -79,15 +92,13 @@ public static class InfrastructureServiceCollectionExtensions
             .AddSingleton<IPlatformScannerService, CustomFolderScanner>();
 
 
-    private static IServiceCollection ConfigureLogging(this IServiceCollection services)
+    private static IServiceCollection ConfigureLogging(this IServiceCollection services, string logsDirectory)
     {
-        var pathService = new PathService();
         // TODO(logging-refactor): change to Information once settings page lands
         var logLevelSwitch = new LoggingLevelSwitch(LogEventLevel.Debug);
 
-        SerilogSetup.ReplaceBootstrapLogger(pathService, logLevelSwitch);
+        SerilogSetup.ReplaceBootstrapLogger(logsDirectory, logLevelSwitch);
 
-        services.AddSingleton<IPathService>(pathService);
         services.AddSingleton(logLevelSwitch);
         services.AddLogging(b => b.AddSerilog(dispose: false));
 

@@ -8,42 +8,22 @@ namespace Restall.Infrastructure.Services;
 
 internal sealed class PathService : IPathService
 {
-    private const string AppName = "Restall";
-
-    private const string DownloadCacheFolderName = "DownloadCache";
-    private const string CacheFolderName = "Cache";
-    private const string ArtworkFolderName = "Artwork";
-
-    private const string IconFileName = "icon.png";
-    private const string GameCoverFileName = "cover.png";
-
-    private const string CustomGameFoldersFileName = "custom-game-folders.json";
-
-
-    private static readonly string s_baseDirectory =
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), AppName);
-
     private static readonly string s_userProfileDirectory =
         Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
 
     private static readonly string s_commonAppDataDirectory =
         Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData);
 
-    private readonly string _defaultLogPath = Path.Combine(s_baseDirectory, "Logs");
-    private readonly string _reShadeCacheBaseDir = Path.Combine(s_baseDirectory, CacheFolderName, "ReShade");
+    private readonly string _reShadeCacheBaseDir;
+    private readonly string _reShadeDownloadCacheBaseDir;
+    private readonly string _renoDXDownloadCacheBaseDir;
 
-    private readonly string _reShadeDownloadCacheBaseDir =
-        Path.Combine(s_baseDirectory, DownloadCacheFolderName, "ReShade");
-
-    private readonly string _renoDXDownloadCacheBaseDir =
-        Path.Combine(s_baseDirectory, DownloadCacheFolderName, "RenoDX");
-
-    private readonly string _artworkCacheBaseDir =
-        Path.Combine(s_baseDirectory, CacheFolderName, ArtworkFolderName);
-
-    public string GetArtworkCacheDirectory() => _artworkCacheBaseDir;
-    public string GetGameArtworkCover(string slug) => Path.Combine(_artworkCacheBaseDir, slug, GameCoverFileName);
-    public string GetGameArtThumbnailPath(string slug) => Path.Combine(_artworkCacheBaseDir, slug, IconFileName);
+    public PathService(string cacheDirectory, string downloadCacheDirectory)
+    {
+        _reShadeCacheBaseDir = Path.Combine(cacheDirectory, "ReShade");
+        _reShadeDownloadCacheBaseDir = Path.Combine(downloadCacheDirectory, "ReShade");
+        _renoDXDownloadCacheBaseDir = Path.Combine(downloadCacheDirectory, "RenoDX");
+    }
 
     public IReadOnlyList<string> GetSteamLinuxPaths() =>
     [
@@ -95,8 +75,4 @@ internal sealed class PathService : IPathService
 
     public string GetReShadeExtractedFilePath(ReShade reShade) =>
         Path.Combine(GetReShadeCachePath(reShade), reShade.OriginalFileName);
-
-    public string GetDefaultLogPath() => _defaultLogPath;
-    public string GetCustomGameFoldersFilePath() => Path.Combine(s_baseDirectory, CustomGameFoldersFileName);
-
 }

@@ -8,13 +8,17 @@ namespace Restall.Infrastructure.Stores;
 
 internal sealed class JsonCustomGameFolderStore : ICustomGameFolderStore
 {
+    private const string Filename = "custom-game-folders.json";
+
+    private readonly string _dataDirectory;
     private readonly string _filePath;
     private readonly List<string> _folders;
 
-    public JsonCustomGameFolderStore(string filePath)
+    public JsonCustomGameFolderStore(string dataDirectory)
     {
-        _filePath = filePath;
-        _folders = LoadFolders(filePath);
+        _dataDirectory = dataDirectory;
+        _filePath = Path.Combine(dataDirectory, Filename);
+        _folders = LoadFolders(_filePath);
     }
 
     private static List<string> LoadFolders(string filePath)
@@ -36,7 +40,7 @@ internal sealed class JsonCustomGameFolderStore : ICustomGameFolderStore
     {
         if (_folders.Contains(path)) return;
         _folders.Add(path);
-        Directory.CreateDirectory(Path.GetDirectoryName(_filePath)!);
+        Directory.CreateDirectory(_dataDirectory);
         File.WriteAllText(_filePath, JsonSerializer.Serialize(_folders));
     }
 }

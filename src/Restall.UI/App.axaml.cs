@@ -28,17 +28,33 @@ using Avalonia.Media;
 using Microsoft.Extensions.DependencyInjection;
 using Restall.Application.Extensions;
 using Restall.Infrastructure.Extensions;
+using Restall.Infrastructure.Startup;
 using Restall.UI.ErrorHandling;
 using Restall.UI.Extensions;
 using Restall.UI.ViewModels;
 using Restall.UI.Views;
 using Serilog;
 using System;
+using System.IO;
 
 namespace Restall.UI;
 
 public class App : Avalonia.Application
 {
+    private const string DataFolderName = "Restall";
+    private const string LogsFolderName = "Logs";
+    private const string CacheFolderName = "Cache";
+    private const string DownloadCacheFolderName = "DownloadCache";
+
+    private static readonly string s_dataDirectory =
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), DataFolderName);
+
+    private static readonly string s_logsDirectory = Path.Combine(s_dataDirectory, LogsFolderName);
+    private static readonly string s_cacheDirectory = Path.Combine(s_dataDirectory, CacheFolderName);
+    private static readonly string s_downloadCacheDirectory = Path.Combine(s_dataDirectory, DownloadCacheFolderName);
+
+    internal static void CreateBootstrapLogger() => SerilogSetup.CreateBootstrapLogger(s_logsDirectory);
+
     public override void Initialize()
     {
         AvaloniaXamlLoader.Load(this);
@@ -114,7 +130,11 @@ public class App : Avalonia.Application
     private static void ConfigureServices(IServiceCollection services)
     {
         services.AddApplicationServices();
-        services.AddInfrastructureServices();
-        services.AddUIServices();
+        services.AddInfrastructureServices(
+            logsDirectory: s_logsDirectory,
+            cacheDirectory: s_cacheDirectory,
+            downloadCacheDirectory: s_downloadCacheDirectory,
+            dataDirectory: s_dataDirectory);
+        services.AddUIServices(logsDirectory: s_logsDirectory);
     }
 }
