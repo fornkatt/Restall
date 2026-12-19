@@ -28,17 +28,43 @@ using Avalonia.Media;
 using Microsoft.Extensions.DependencyInjection;
 using Restall.Application.Extensions;
 using Restall.Infrastructure.Extensions;
+using Restall.Infrastructure.Startup;
 using Restall.UI.ErrorHandling;
 using Restall.UI.Extensions;
 using Restall.UI.ViewModels;
 using Restall.UI.Views;
 using Serilog;
 using System;
+using System.IO;
 
 namespace Restall.UI;
 
 public class App : Avalonia.Application
 {
+    private const string AppFolderName = "Restall";
+    private const string LogsFolderName = "Logs";
+    private const string CacheFolderName = "Cache";
+    private const string DownloadsFolderName = "Downloads";
+
+    private static readonly string s_settingsDirectory = GetAppDirectory(Environment.SpecialFolder.ApplicationData);
+
+    private static readonly string s_localDataDirectory =
+        GetAppDirectory(Environment.SpecialFolder.LocalApplicationData);
+
+    private static readonly string s_cacheDirectory = OperatingSystem.IsLinux()
+        ? GetXdgAppDirectory("XDG_CACHE_HOME", ".cache")
+        : Path.Combine(s_localDataDirectory, CacheFolderName);
+
+    private static readonly string s_downloadCacheDirectory = Path.Combine(s_cacheDirectory, DownloadsFolderName);
+
+    private static readonly string s_stateRootDirectory = OperatingSystem.IsLinux()
+        ? GetXdgAppDirectory("XDG_STATE_HOME", Path.Combine(".local", "state"))
+        : s_localDataDirectory;
+
+    private static readonly string s_logsDirectory = Path.Combine(s_stateRootDirectory, LogsFolderName);
+
+    internal static void CreateBootstrapLogger() => SerilogSetup.CreateBootstrapLogger(s_logsDirectory);
+
     public override void Initialize()
     {
         AvaloniaXamlLoader.Load(this);
@@ -111,10 +137,32 @@ public class App : Avalonia.Application
         }
     }
 
+    private static string GetAppDirectory(Environment.SpecialFolder baseFolder) => Path.Combine(
+        Environment.GetFolderPath(baseFolder, Environment.SpecialFolderOption.DoNotVerify), AppFolderName);
+
+    private static string GetXdgAppDirectory(string variableName, string defaultFolderInHome)
+    {
+        var value = Environment.GetEnvironmentVariable(variableName);
+        var homeDirectory = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile,
+            Environment.SpecialFolderOption.DoNotVerify);
+
+        var baseDirectory = value is not null && Path.IsPathFullyQualified(value)
+            ? value
+            : Path.Combine(homeDirectory, defaultFolderInHome);
+
+        return Path.Combine(baseDirectory, AppFolderName);
+    }
+
     private static void ConfigureServices(IServiceCollection services)
     {
-        services.AddApplicationServices();
-        services.AddInfrastructureServices();
-        services.AddUIServices();
+        services.AddApplicationServices(
+            s_cacheDirectory,
+            s_downloadCacheDirectory);
+        services.AddInfrastructureServices(
+            s_logsDirectory,
+            s_cacheDirectory,
+            s_settingsDirectory,
+            s_localDataDirectory);
+        services.AddUIServices(s_logsDirectory);
     }
 }

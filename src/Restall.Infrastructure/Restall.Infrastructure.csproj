@@ -78,6 +78,9 @@
       <Compile Update="Scanners\HeroicScanner.Logging.cs">
         <DependentUpon>HeroicScanner.cs</DependentUpon>
       </Compile>
+      <Compile Update="Stores\JsonCustomGameFolderStore.Logging.cs">
+        <DependentUpon>JsonCustomGameFolderStore.cs</DependentUpon>
+      </Compile>
     </ItemGroup>
 
     <ItemGroup>

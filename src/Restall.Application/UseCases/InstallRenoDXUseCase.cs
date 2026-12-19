@@ -22,14 +22,16 @@ namespace Restall.Application.UseCases;
 // TODO: might be able to lean more into Result overall in this file
 public sealed partial class InstallRenoDXUseCase : IInstallRenoDXUseCase
 {
+    private const string RenoDXFolderName = "RenoDX";
+
     private readonly ILogger<InstallRenoDXUseCase> _logger;
     private readonly IDownloadService _downloadService;
     private readonly IModInstallService _modInstallService;
     private readonly IModDetectionService _modDetectionService;
     private readonly IFileService _fileService;
-    private readonly IPathService _pathService;
     private readonly RenoDXCatalog _renoDXCatalog;
     private readonly GameEntryAssembler _gameEntryAssembler;
+    private readonly string _addonCacheDirectory;
 
     public InstallRenoDXUseCase(
         ILogger<InstallRenoDXUseCase> logger,
@@ -37,9 +39,9 @@ public sealed partial class InstallRenoDXUseCase : IInstallRenoDXUseCase
         IModInstallService modInstallService,
         IModDetectionService modDetectionService,
         IFileService fileService,
-        IPathService pathService,
         RenoDXCatalog renoDXCatalog,
-        GameEntryAssembler gameEntryAssembler
+        GameEntryAssembler gameEntryAssembler,
+        string downloadCacheDirectory
     )
     {
         _logger = logger;
@@ -47,9 +49,9 @@ public sealed partial class InstallRenoDXUseCase : IInstallRenoDXUseCase
         _modInstallService = modInstallService;
         _modDetectionService = modDetectionService;
         _fileService = fileService;
-        _pathService = pathService;
         _renoDXCatalog = renoDXCatalog;
         _gameEntryAssembler = gameEntryAssembler;
+        _addonCacheDirectory = Path.Combine(downloadCacheDirectory, RenoDXFolderName);
     }
 
     public async Task<RenoDXInstallResponse> ExecuteAsync(RenoDXInstallRequest request,
@@ -167,21 +169,28 @@ public sealed partial class InstallRenoDXUseCase : IInstallRenoDXUseCase
         {
             RenoDX.Branch.Snapshot when downloadOptions.Snapshot is { } snapshot => new DownloadSource(
                 snapshot.GetDownloadUrl(downloadOptions.Filename),
-                _pathService.GetRenoDXSnapshotDownloadPath(
-                    snapshot.Version, downloadOptions.Filename),
+                GetSnapshotDownloadPath(snapshot.Version, downloadOptions.Filename),
                 true),
             RenoDX.Branch.Nightly when GetRequestedNightly(downloadOptions, request.NightlyVersion) is { } nightly =>
                 new DownloadSource(
                     nightly.GetDownloadUrl(downloadOptions.Filename),
-                    _pathService.GetRenoDXNightlyDownloadPath(
-                        nightly.Version, downloadOptions.Filename),
+                    GetNightlyDownloadPath(nightly.Version, downloadOptions.Filename),
                     true),
             RenoDX.Branch.Direct when downloadOptions.DirectUrl is { } directUrl => new DownloadSource(
                 directUrl,
-                _pathService.GetRenoDXDirectDownloadPath(downloadOptions.Filename),
+                GetDirectDownloadPath(downloadOptions.Filename),
                 false),
             _ => null
         };
+
+    private string GetSnapshotDownloadPath(string snapshotVersion, string addonFilename) =>
+        Path.Combine(_addonCacheDirectory, nameof(RenoDX.Branch.Snapshot), snapshotVersion, addonFilename);
+
+    private string GetNightlyDownloadPath(string nightlyVersion, string addonFilename) =>
+        Path.Combine(_addonCacheDirectory, nameof(RenoDX.Branch.Nightly), nightlyVersion, addonFilename);
+
+    private string GetDirectDownloadPath(string addonFilename) =>
+        Path.Combine(_addonCacheDirectory, nameof(RenoDX.Branch.Direct), addonFilename);
 
     private static RenoDXTagInfo? GetRequestedNightly(RenoDXDownloadOptions downloadOptions, string? nightlyVersion) =>
         nightlyVersion is null ? downloadOptions.LatestNightly : downloadOptions.GetNightly(nightlyVersion);

@@ -7,20 +7,9 @@ namespace Restall.Application.Interfaces.Driven;
 
 public interface IPathService
 {
-    string GetReShadeCachePath(ReShade reShade);
-    string GetRenoDXSnapshotDownloadPath(string snapshotVersion, string addonFilename);
-    string GetRenoDXNightlyDownloadPath(string nightlyVersion, string addonFilename);
-    string GetRenoDXDirectDownloadPath(string addonFilename);
-
-    string GetReShadeDownloadCacheDirectory(ReShade.Branch branch);
-    string GetReShadeInstallerFilePath(ReShade.Branch branch, string version);
-    string GetReShadeExtractedFilePath(ReShade reShade);
-
-    string GetArtworkCacheDirectory();
-    string GetGameArtworkCover(string slug);
-    string GetGameArtThumbnailPath(string slug);
-
-    string GetDefaultLogPath();
-
-    string GetCustomGameFoldersFilePath();
+    IReadOnlyList<string> GetSteamLinuxPaths();
+    string GetEpicInstallPath();
+    string GetHeroicPath();
+    string GetHeroicInstalledPath(Game.Platform platform);
+    string GetHeroicStoreCache(Game.Platform platform, string destination);
 }
