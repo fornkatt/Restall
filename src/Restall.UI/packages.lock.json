@@ -462,6 +462,11 @@
         "resolved": "0.94.1",
         "contentHash": "11YMr7FnAbL83bQmVxlhbIKHvSLxjO81D12Ej0QMSGXMDTxNA9MTOa4MQxx43nv5el/efuPHwzyrj6a5ha2gug=="
       },
+      "ValveKeyValue": {
+        "type": "Transitive",
+        "resolved": "0.80.0.542",
+        "contentHash": "tuM+//7kpcWQIQ5I/I5WoB0mSHmqY2ExicD/pzQUQHH2vAm+5FUMBoVzsUtRPe7Mo1Hi+LZTOGSnLPBP8S94/Q=="
+      },
       "restall.application": {
         "type": "Project",
         "dependencies": {
@@ -488,7 +493,8 @@
           "Serilog.Sinks.Async": "[2.2.0, )",
           "Serilog.Sinks.File": "[8.0.0, )",
           "System.Net.Http.WinHttpHandler": "[11.0.1, )",
-          "System.Security.Cryptography.Pkcs": "[11.0.1, )"
+          "System.Security.Cryptography.Pkcs": "[11.0.1, )",
+          "ValveKeyValue": "[0.80.0.542, )"
         }
       }
     }

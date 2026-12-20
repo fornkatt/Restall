@@ -24,6 +24,7 @@
         <PackageReference Include="Serilog.Sinks.File" Version="8.0.0" />
         <PackageReference Include="System.Net.Http.WinHttpHandler" Version="11.0.1" />
         <PackageReference Include="System.Security.Cryptography.Pkcs" Version="11.0.1" />
+        <PackageReference Include="ValveKeyValue" Version="0.80.0.542" />
     </ItemGroup>
 
     <ItemGroup>

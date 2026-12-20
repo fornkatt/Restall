@@ -292,6 +292,11 @@
           "System.Formats.Asn1": "11.0.1"
         }
       },
+      "ValveKeyValue": {
+        "type": "Transitive",
+        "resolved": "0.80.0.542",
+        "contentHash": "tuM+//7kpcWQIQ5I/I5WoB0mSHmqY2ExicD/pzQUQHH2vAm+5FUMBoVzsUtRPe7Mo1Hi+LZTOGSnLPBP8S94/Q=="
+      },
       "xunit.analyzers": {
         "type": "Transitive",
         "resolved": "2.4.0",
@@ -386,7 +391,8 @@
           "Serilog.Sinks.Async": "[2.2.0, )",
           "Serilog.Sinks.File": "[8.0.0, )",
           "System.Net.Http.WinHttpHandler": "[11.0.1, )",
-          "System.Security.Cryptography.Pkcs": "[11.0.1, )"
+          "System.Security.Cryptography.Pkcs": "[11.0.1, )",
+          "ValveKeyValue": "[0.80.0.542, )"
         }
       }
     }

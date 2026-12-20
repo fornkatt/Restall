@@ -108,6 +108,12 @@
           "System.Formats.Asn1": "11.0.1"
         }
       },
+      "ValveKeyValue": {
+        "type": "Direct",
+        "requested": "[0.80.0.542, )",
+        "resolved": "0.80.0.542",
+        "contentHash": "tuM+//7kpcWQIQ5I/I5WoB0mSHmqY2ExicD/pzQUQHH2vAm+5FUMBoVzsUtRPe7Mo1Hi+LZTOGSnLPBP8S94/Q=="
+      },
       "Microsoft.Extensions.Configuration": {
         "type": "Transitive",
         "resolved": "11.0.1",
