@@ -113,7 +113,7 @@ It automates the detection of game installations across multiple launchers and s
 <img src=".github/assets/avalonia-logo.svg/" width="32" height="32" alt="Avalonia">
 </p>
 
-Restall is built with **C#** and **.NET 10** and we are using **Avalonia UI** for rendering.
+Restall is built with **C#** and **.NET 11** and we are using **Avalonia UI** for rendering.
 
 ---
 
