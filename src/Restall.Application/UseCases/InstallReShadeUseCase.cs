@@ -12,6 +12,8 @@ using Restall.Application.Logging;
 using Restall.Application.Services;
 using Restall.Application.UseCases.Requests;
 using Restall.Domain.Entities;
+using System.Diagnostics;
+using static Restall.Application.Interfaces.Driven.DeleteFileFailure;
 
 namespace Restall.Application.UseCases;
 
@@ -136,24 +138,25 @@ public sealed class InstallReShadeUseCase : IInstallReShadeUseCase
                 _fileService.TryDeleteFile(Path.Combine(request.Game.ExecutablePath!,
                     existingReShade.SelectedFilename));
 
-            if (!deleteResult.IsSuccess)
+            if (deleteResult is Failure<DeleteFileFailure>(var failure))
             {
-                var userMessage = deleteResult.ErrorType switch
+                var userMessage = failure switch
                 {
-                    ErrorType.PermissionDenied =>
+                    PermissionDenied =>
                         "Permission denied deleting existing ReShade file. " +
                         "Please ensure you have write access to the game directory and try again.",
-                    ErrorType.FileSystemError =>
+                    FileSystemError =>
                         "Something went wrong uninstalling an existing ReShade file. " +
                         "Please ensure the file is not in use and the disk is not full and try again.",
-                    ErrorType.FileNotFound =>
+                    FileNotFound =>
                         "File not found at expected location. It might have been moved or deleted. " +
                         "Please perform a full rescan.",
-                    _ => "Unexpected error occurred while uninstalling existing mod record. Check logs for details."
+                    OriginalFilenameMismatch =>
+                        throw new UnreachableException("No original filename is verified for ReShade")
                 };
 
                 _logger.ExistingModFileDeletionFailure("ReShade", request.Game.Name ?? "Unknown",
-                    deleteResult.Message, deleteResult.Exception);
+                    failure.ToString(), failure.Exception);
 
                 return new ModOperationResponse(false, request.Game, userMessage);
             }

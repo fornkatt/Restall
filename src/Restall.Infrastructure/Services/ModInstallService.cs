@@ -5,6 +5,8 @@ using Restall.Application.Common;
 using Restall.Application.Common.Enums;
 using Restall.Application.Interfaces.Driven;
 using Restall.Domain.Entities;
+using System.Diagnostics;
+using static Restall.Application.Interfaces.Driven.DeleteFileFailure;
 
 namespace Restall.Infrastructure.Services;
 
@@ -61,10 +63,18 @@ internal sealed class ModInstallService : IModInstallService
         var expectedPath = Path.Combine(game.ExecutablePath!, game.ReShade!.SelectedFilename);
         var deleted = _fileService.TryDeleteFile(expectedPath);
 
-        if (!deleted.IsSuccess)
-            return Result<Game>.Error(deleted.Message, deleted.ErrorType, deleted.Exception);
+        if (deleted is Failure<DeleteFileFailure>(var failure))
+            return Result<Game>.Error(failure.ToString(), GetErrorType(failure), failure.Exception);
 
         game.ReShade = null;
         return Result<Game>.Success(game);
     }
+
+    private static ErrorType GetErrorType(DeleteFileFailure failure) => failure switch
+    {
+        FileNotFound => ErrorType.FileNotFound,
+        PermissionDenied => ErrorType.PermissionDenied,
+        FileSystemError => ErrorType.FileSystemError,
+        OriginalFilenameMismatch => throw new UnreachableException("No original filename is verified for ReShade")
+    };
 }

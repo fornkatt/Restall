@@ -16,6 +16,8 @@ using Restall.Application.Services;
 using Restall.Application.Stores;
 using Restall.Domain.Common.Enums;
 using Restall.Domain.Entities;
+using System.Diagnostics;
+using static Restall.Application.Interfaces.Driven.DeleteFileFailure;
 
 namespace Restall.Application.UseCases;
 
@@ -120,15 +122,12 @@ public sealed partial class InstallRenoDXUseCase : IInstallRenoDXUseCase
             var installedFilename = installedRenoDX.SelectedName ?? filename;
             var deleteResult = _fileService.TryDeleteFile(Path.Combine(game.ExecutablePath!,
                 installedFilename), RenoDX.OriginalFilenameStart);
-            var wasAlreadyRemoved = deleteResult.ErrorType is ErrorType.FileNotFound;
 
-            if (!deleteResult.IsSuccess && !wasAlreadyRemoved)
+            if (deleteResult is Failure<DeleteFileFailure>(var failure and not FileNotFound))
             {
-                _logger.ExistingModFileDeletionFailure("RenoDX", gameName,
-                    deleteResult.Message, deleteResult.Exception);
+                _logger.ExistingModFileDeletionFailure("RenoDX", gameName, failure.ToString(), failure.Exception);
 
-                return new RenoDXInstallResponse(false,
-                    GetFailureMessage(deleteResult.ErrorType, "remove", installedFilename));
+                return new RenoDXInstallResponse(false, GetRemoveFailureMessage(failure, installedFilename));
             }
         }
 
@@ -220,6 +219,15 @@ public sealed partial class InstallRenoDXUseCase : IInstallRenoDXUseCase
             ErrorType.DownloadFailed => "The server may be unavailable or the file may no longer exist.",
             _ => "Check the log for details."
         };
+
+    private static string GetRemoveFailureMessage(DeleteFileFailure failure, string filename) => failure switch
+    {
+        PermissionDenied => GetFailureMessage(ErrorType.PermissionDenied, "remove", filename),
+        FileSystemError => GetFailureMessage(ErrorType.FileSystemError, "remove", filename),
+        OriginalFilenameMismatch =>
+            $"Couldn't remove {filename}. It is not a RenoDX file, so Restall left it alone.",
+        FileNotFound => throw new UnreachableException("FileNotFound counts as already removed")
+    };
 
     private static string GetFailureAfterRemovalMessage(ErrorType errorType, string filename) =>
         GetFailureMessage(errorType, "install", filename) +

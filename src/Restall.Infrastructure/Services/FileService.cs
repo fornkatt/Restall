@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 using Restall.Application.Common;
-using Restall.Application.Common.Enums;
 using Restall.Application.Interfaces.Driven;
 using Restall.Infrastructure.Helpers;
+using static Restall.Application.Interfaces.Driven.DeleteFileFailure;
 
 namespace Restall.Infrastructure.Services;
 
@@ -13,12 +13,10 @@ internal sealed class FileService : IFileService
     public bool FileExists(string filePath) =>
         File.Exists(filePath);
 
-    public Result TryDeleteFile(string path, string? verifyOriginalFilename = null)
+    public TestResult<DeleteFileFailure> TryDeleteFile(string path, string? verifyOriginalFilename = null)
     {
         if (!File.Exists(path))
-        {
-            return Result.Error($"File not found at expected location: {path}", ErrorType.FileNotFound);
-        }
+            return Failure(new FileNotFound());
 
         try
         {
@@ -27,28 +25,20 @@ internal sealed class FileService : IFileService
                 var originalFilename = PeVersionHelper.GetVersionInfo(path)?.OriginalFilename;
 
                 if (originalFilename?.StartsWith(verifyOriginalFilename, StringComparison.OrdinalIgnoreCase) != true)
-                {
-                    return Result.Error(
-                        $"File at {path} did not match expected prefix '{verifyOriginalFilename}' (was: '{originalFilename}'). Skipping deletion.");
-                }
+                    return Failure(new OriginalFilenameMismatch());
             }
 
             File.Delete(path);
-            return Result.Success();
+
+            return new Success();
         }
         catch (UnauthorizedAccessException ex)
         {
-            return Result.Error(
-                $"Access denied trying to delete {path}. Please ensure the game is not running and try again.",
-                ErrorType.PermissionDenied, ex);
+            return Failure(new PermissionDenied(ex));
         }
         catch (IOException ex)
         {
-            return Result.Error($"File locked at {path}. Could not delete.", ErrorType.FileSystemError, ex);
-        }
-        catch (Exception ex)
-        {
-            return Result.Error($"Unexpected error occured. Failed to delete file at {path}", ErrorType.None, ex);
+            return Failure(new FileSystemError(ex));
         }
     }
 }

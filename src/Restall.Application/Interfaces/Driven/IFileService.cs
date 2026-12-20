@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 using Restall.Application.Common;
-using Restall.Application.Common.Enums;
 
 namespace Restall.Application.Interfaces.Driven;
 
@@ -17,16 +16,32 @@ public interface IFileService
 
     /// <summary>
     /// Tries to delete a file in the given path.
-    /// <br/>
-    /// <para>
-    /// Possible ResultErrors:
-    /// <br/>
-    /// <see cref="ErrorType.PermissionDenied"/>
-    /// <br/>
-    /// <see cref="ErrorType.FileSystemError"/>
-    /// <br/>
-    /// <see cref="ErrorType.FileNotFound"/>
-    /// </para>
     /// </summary>
-    Result TryDeleteFile(string filePath, string? verifyOriginalFilename = null);
+    TestResult<DeleteFileFailure> TryDeleteFile(string filePath, string? verifyOriginalFilename = null);
+}
+
+public union DeleteFileFailure(
+    DeleteFileFailure.FileNotFound,
+    DeleteFileFailure.OriginalFilenameMismatch,
+    DeleteFileFailure.PermissionDenied,
+    DeleteFileFailure.FileSystemError)
+{
+    public sealed record FileNotFound;
+
+    public sealed record OriginalFilenameMismatch;
+
+    public sealed record PermissionDenied(Exception Exception);
+
+    public sealed record FileSystemError(Exception Exception);
+
+    public Exception? Exception => this switch
+    {
+        PermissionDenied(var exception) => exception,
+        FileSystemError(var exception) => exception,
+        FileNotFound or OriginalFilenameMismatch => null
+    };
+
+    public override string ToString() => Value?.GetType().Name ?? "Empty";
+
+    public static Failure<DeleteFileFailure> Failure(DeleteFileFailure reason) => new(reason);
 }

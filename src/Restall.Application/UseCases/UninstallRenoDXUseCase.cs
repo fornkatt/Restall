@@ -3,13 +3,14 @@
 
 using Microsoft.Extensions.Logging;
 using Restall.Application.Common;
-using Restall.Application.Common.Enums;
 using Restall.Application.DTOs.Responses;
 using Restall.Application.Interfaces.Driven;
 using Restall.Application.Interfaces.Driving;
 using Restall.Application.Logging;
 using Restall.Application.Services;
 using Restall.Domain.Entities;
+using System.Diagnostics;
+using static Restall.Application.Interfaces.Driven.DeleteFileFailure;
 
 namespace Restall.Application.UseCases;
 
@@ -43,14 +44,14 @@ public sealed class UninstallRenoDXUseCase : IUninstallRenoDXUseCase
 
         var deleteResult = _fileService.TryDeleteFile(path, RenoDX.OriginalFilenameStart);
 
-        var wasAlreadyRemoved = deleteResult.ErrorType is ErrorType.FileNotFound;
-
-        if (!deleteResult.IsSuccess && !wasAlreadyRemoved)
+        if (deleteResult is Failure<DeleteFileFailure>(var failure and not FileNotFound))
         {
-            _logger.ModUninstallFailure("RenoDX", gameName, deleteResult.Message, deleteResult.Exception);
+            _logger.ModUninstallFailure("RenoDX", gameName, failure.ToString(), failure.Exception);
 
-            return new RenoDXUninstallResponse(false, GetFailureMessage(deleteResult.ErrorType, gameName));
+            return new RenoDXUninstallResponse(false, GetFailureMessage(failure, gameName));
         }
+
+        var wasAlreadyRemoved = deleteResult is not Success;
 
         game.RenoDX = null;
 
@@ -60,13 +61,14 @@ public sealed class UninstallRenoDXUseCase : IUninstallRenoDXUseCase
             _gameEntryAssembler.Assemble(game));
     }
 
-    private static string GetFailureMessage(ErrorType errorType, string gameName) => errorType switch
+    private static string GetFailureMessage(DeleteFileFailure failure, string gameName) => failure switch
     {
-        ErrorType.PermissionDenied =>
-            $"Permission denied uninstalling RenoDX from {gameName}. Check your app permissions and try again.",
-        ErrorType.FileSystemError => $"Failed to uninstall RenoDX from {gameName}." +
-                                     $" The disk may be full or the file may be locked (is the game running?).",
-        _ => $"Failed to uninstall RenoDX from {gameName}. Check the logs for details."
+        PermissionDenied => $"Permission denied uninstalling RenoDX from {gameName}. Check your app permissions and " +
+                            $"try again.",
+        FileSystemError => $"Failed to uninstall RenoDX from {gameName}. " +
+                           $"The disk may be full or the file may be locked (is the game running?).",
+        OriginalFilenameMismatch => $"The file in {gameName}'s folder is not a RenoDX file, so Restall left it alone.",
+        FileNotFound => throw new UnreachableException("FileNotFound counts as uninstalled")
     };
 
     private static string GetSuccessMessage(bool wasAlreadyRemoved) => wasAlreadyRemoved switch
