@@ -13,7 +13,6 @@ using Restall.Application.Services;
 using Restall.Application.UseCases.Requests;
 using Restall.Domain.Entities;
 using System.Diagnostics;
-using static Restall.Application.Interfaces.Driven.DeleteFileFailure;
 
 namespace Restall.Application.UseCases;
 
@@ -142,16 +141,16 @@ public sealed class InstallReShadeUseCase : IInstallReShadeUseCase
             {
                 var userMessage = failure switch
                 {
-                    PermissionDenied =>
+                    DeleteFileFailure.PermissionDenied =>
                         "Permission denied deleting existing ReShade file. " +
                         "Please ensure you have write access to the game directory and try again.",
-                    FileSystemError =>
+                    DeleteFileFailure.FileSystemError =>
                         "Something went wrong uninstalling an existing ReShade file. " +
                         "Please ensure the file is not in use and the disk is not full and try again.",
-                    FileNotFound =>
+                    DeleteFileFailure.FileNotFound =>
                         "File not found at expected location. It might have been moved or deleted. " +
                         "Please perform a full rescan.",
-                    OriginalFilenameMismatch =>
+                    DeleteFileFailure.OriginalFilenameMismatch =>
                         throw new UnreachableException("No original filename is verified for ReShade")
                 };
 

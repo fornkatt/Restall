@@ -10,7 +10,6 @@ using Restall.Application.Logging;
 using Restall.Application.Services;
 using Restall.Domain.Entities;
 using System.Diagnostics;
-using static Restall.Application.Interfaces.Driven.DeleteFileFailure;
 
 namespace Restall.Application.UseCases;
 
@@ -44,7 +43,7 @@ public sealed class UninstallRenoDXUseCase : IUninstallRenoDXUseCase
 
         var deleteResult = _fileService.TryDeleteFile(path, RenoDX.OriginalFilenameStart);
 
-        if (deleteResult is Failure<DeleteFileFailure>(var failure and not FileNotFound))
+        if (deleteResult is Failure<DeleteFileFailure>(var failure and not DeleteFileFailure.FileNotFound))
         {
             _logger.ModUninstallFailure("RenoDX", gameName, failure.ToString(), failure.Exception);
 
@@ -63,12 +62,13 @@ public sealed class UninstallRenoDXUseCase : IUninstallRenoDXUseCase
 
     private static string GetFailureMessage(DeleteFileFailure failure, string gameName) => failure switch
     {
-        PermissionDenied => $"Permission denied uninstalling RenoDX from {gameName}. Check your app permissions and " +
-                            $"try again.",
-        FileSystemError => $"Failed to uninstall RenoDX from {gameName}. " +
-                           $"The disk may be full or the file may be locked (is the game running?).",
-        OriginalFilenameMismatch => $"The file in {gameName}'s folder is not a RenoDX file, so Restall left it alone.",
-        FileNotFound => throw new UnreachableException("FileNotFound counts as uninstalled")
+        DeleteFileFailure.PermissionDenied =>
+            $"Permission denied uninstalling RenoDX from {gameName}. Check your app permissions and try again.",
+        DeleteFileFailure.FileSystemError => $"Failed to uninstall RenoDX from {gameName}. " +
+                                             $"The disk may be full or the file may be locked (is the game running?).",
+        DeleteFileFailure.OriginalFilenameMismatch =>
+            $"The file in {gameName}'s folder is not a RenoDX file, so Restall left it alone.",
+        DeleteFileFailure.FileNotFound => throw new UnreachableException("FileNotFound counts as uninstalled")
     };
 
     private static string GetSuccessMessage(bool wasAlreadyRemoved) => wasAlreadyRemoved switch

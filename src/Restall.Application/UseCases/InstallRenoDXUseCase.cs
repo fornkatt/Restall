@@ -17,7 +17,6 @@ using Restall.Application.Stores;
 using Restall.Domain.Common.Enums;
 using Restall.Domain.Entities;
 using System.Diagnostics;
-using static Restall.Application.Interfaces.Driven.DeleteFileFailure;
 
 namespace Restall.Application.UseCases;
 
@@ -123,7 +122,7 @@ public sealed partial class InstallRenoDXUseCase : IInstallRenoDXUseCase
             var deleteResult = _fileService.TryDeleteFile(Path.Combine(game.ExecutablePath!,
                 installedFilename), RenoDX.OriginalFilenameStart);
 
-            if (deleteResult is Failure<DeleteFileFailure>(var failure and not FileNotFound))
+            if (deleteResult is Failure<DeleteFileFailure>(var failure and not DeleteFileFailure.FileNotFound))
             {
                 _logger.ExistingModFileDeletionFailure("RenoDX", gameName, failure.ToString(), failure.Exception);
 
@@ -222,11 +221,11 @@ public sealed partial class InstallRenoDXUseCase : IInstallRenoDXUseCase
 
     private static string GetRemoveFailureMessage(DeleteFileFailure failure, string filename) => failure switch
     {
-        PermissionDenied => GetFailureMessage(ErrorType.PermissionDenied, "remove", filename),
-        FileSystemError => GetFailureMessage(ErrorType.FileSystemError, "remove", filename),
-        OriginalFilenameMismatch =>
+        DeleteFileFailure.PermissionDenied => GetFailureMessage(ErrorType.PermissionDenied, "remove", filename),
+        DeleteFileFailure.FileSystemError => GetFailureMessage(ErrorType.FileSystemError, "remove", filename),
+        DeleteFileFailure.OriginalFilenameMismatch =>
             $"Couldn't remove {filename}. It is not a RenoDX file, so Restall left it alone.",
-        FileNotFound => throw new UnreachableException("FileNotFound counts as already removed")
+        DeleteFileFailure.FileNotFound => throw new UnreachableException("FileNotFound counts as already removed")
     };
 
     private static string GetFailureAfterRemovalMessage(ErrorType errorType, string filename) =>

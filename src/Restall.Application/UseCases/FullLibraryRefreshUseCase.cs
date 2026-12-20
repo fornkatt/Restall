@@ -13,7 +13,6 @@ using Restall.Application.Services;
 using Restall.Application.Stores;
 using Restall.Domain.Entities;
 using System.Collections.Immutable;
-using static Restall.Application.Interfaces.Driven.FetchRenoDXModsFailure;
 
 namespace Restall.Application.UseCases;
 
@@ -158,7 +157,8 @@ public sealed partial class FullLibraryRefreshUseCase : IFullLibraryRefreshUseCa
         {
             Success<ImmutableArray<T>>(var mods) => (mods, ModsFetchOutcome.Complete),
             Partial<ImmutableArray<T>>(var mods) => (mods, ModsFetchOutcome.Incomplete),
-            Failure<FetchRenoDXModsFailure>(Unavailable) => (lastLoadedMods, ModsFetchOutcome.Unavailable)
+            Failure<FetchRenoDXModsFailure>(FetchRenoDXModsFailure.Unavailable) =>
+                (lastLoadedMods, ModsFetchOutcome.Unavailable)
         };
 
     private string? ApplyFetchedRenoDXSnapshot(Result<RenoDXTagInfo> snapshotResult)
