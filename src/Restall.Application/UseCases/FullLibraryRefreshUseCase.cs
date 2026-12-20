@@ -13,6 +13,7 @@ using Restall.Application.Services;
 using Restall.Application.Stores;
 using Restall.Domain.Entities;
 using System.Collections.Immutable;
+using static Restall.Application.Interfaces.Driven.FetchRenoDXModsFailure;
 
 namespace Restall.Application.UseCases;
 
@@ -106,44 +107,59 @@ public sealed partial class FullLibraryRefreshUseCase : IFullLibraryRefreshUseCa
         return null;
     }
 
+    private enum ModsFetchOutcome
+    {
+        Complete,
+        Incomplete,
+        Unavailable
+    }
+
     private string? ApplyFetchedRenoDXModDatabase(
-        Result<ImmutableArray<RenoDXGameMod>> gameModsResult,
-        Result<ImmutableArray<RenoDXUnrealGenericMod>> unrealGenericModsResult,
-        Result<ImmutableArray<RenoDXUnityGenericMod>> unityGenericModsResult)
+        TestPartialResult<ImmutableArray<RenoDXGameMod>, FetchRenoDXModsFailure> gameModsResult,
+        TestPartialResult<ImmutableArray<RenoDXUnrealGenericMod>, FetchRenoDXModsFailure> unrealGenericModsResult,
+        TestPartialResult<ImmutableArray<RenoDXUnityGenericMod>, FetchRenoDXModsFailure> unityGenericModsResult)
     {
         var lastLoaded = _renoDXCatalog.ModDatabase;
 
-        var databaseResult = _renoDXModDatabaseBuilder.Build(
-            GetModsOrLastLoaded(gameModsResult, lastLoaded.GameMods),
-            GetModsOrLastLoaded(unrealGenericModsResult, lastLoaded.UnrealGenericMods),
-            GetModsOrLastLoaded(unityGenericModsResult, lastLoaded.UnityGenericMods));
+        var (gameMods, gameModsOutcome) = GetModsOrLastLoaded(gameModsResult, lastLoaded.GameMods);
+        var (unrealGenericMods, unrealGenericModsOutcome) =
+            GetModsOrLastLoaded(unrealGenericModsResult, lastLoaded.UnrealGenericMods);
+        var (unityGenericMods, unityGenericModsOutcome) =
+            GetModsOrLastLoaded(unityGenericModsResult, lastLoaded.UnityGenericMods);
+
+        var databaseResult = _renoDXModDatabaseBuilder.Build(gameMods, unrealGenericMods, unityGenericMods);
 
         const string modListName = "the RenoDX mod list";
 
         if (!databaseResult.IsSuccess)
         {
             LogRenoDXModDatabaseBuildFailure(databaseResult.Message);
+
             return GetRefreshFailureMessage(modListName);
         }
 
         _renoDXCatalog.LoadModDatabase(databaseResult.Value!);
 
-        if (!gameModsResult.IsSuccess || !unrealGenericModsResult.IsSuccess || !unityGenericModsResult.IsSuccess)
+        ModsFetchOutcome[] outcomes = [gameModsOutcome, unrealGenericModsOutcome, unityGenericModsOutcome];
+
+        if (outcomes.Contains(ModsFetchOutcome.Unavailable))
             return GetRefreshFailureMessage(modListName);
+        if (databaseResult.IsPartial)
+            return GetWarningMessage(databaseResult.WarningType);
 
-        return databaseResult.IsPartial ? GetWarningMessage(databaseResult.WarningType) : null;
+        return outcomes.Contains(ModsFetchOutcome.Incomplete)
+            ? GetWarningMessage(WarningType.RenoDXModDatabaseIncomplete)
+            : null;
     }
 
-    private ImmutableArray<T> GetModsOrLastLoaded<T>(Result<ImmutableArray<T>> modsResult,
-        ImmutableArray<T> lastLoadedMods)
-    {
-        if (modsResult.IsSuccess)
-            return modsResult.Value;
-
-        LogRenoDXModDatabaseFileFetchFailure(modsResult.Message, modsResult.Exception);
-
-        return lastLoadedMods;
-    }
+    private static (ImmutableArray<T> Mods, ModsFetchOutcome Outcome) GetModsOrLastLoaded<T>(
+        TestPartialResult<ImmutableArray<T>, FetchRenoDXModsFailure> modsResult,
+        ImmutableArray<T> lastLoadedMods) => modsResult switch
+        {
+            Success<ImmutableArray<T>>(var mods) => (mods, ModsFetchOutcome.Complete),
+            Partial<ImmutableArray<T>>(var mods) => (mods, ModsFetchOutcome.Incomplete),
+            Failure<FetchRenoDXModsFailure>(Unavailable) => (lastLoadedMods, ModsFetchOutcome.Unavailable)
+        };
 
     private string? ApplyFetchedRenoDXSnapshot(Result<RenoDXTagInfo> snapshotResult)
     {

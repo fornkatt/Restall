@@ -25,4 +25,20 @@ internal sealed partial class RenoDXModSourceService
     [LoggerMessage(EventId = 1953, Level = LogLevel.Warning,
         Message = "Could not find 'RenoDX' mod entry in \"{Url}\" — found 'null', entry skipped")]
     private partial void LogRenoDXDatabaseFileEntryNotFound(string url);
+
+    [LoggerMessage(EventId = 1954, Level = LogLevel.Warning,
+        Message = "Failed to download RenoDX mod source file \"{Url}\"")]
+    private partial void LogRenoDXDatabaseFileDownloadFailure(string url, Exception ex);
+
+    [LoggerMessage(EventId = 1955, Level = LogLevel.Warning,
+        Message = "Failed to download RenoDX mod source file \"{Url}\" — the request timed out")]
+    private partial void LogRenoDXDatabaseFileRequestTimeout(string url, Exception ex);
+
+    [LoggerMessage(EventId = 1956, Level = LogLevel.Warning,
+        Message = "Failed to parse RenoDX mod source file \"{Url}\" as a JSON array")]
+    private partial void LogRenoDXDatabaseFileParseFailure(string url, Exception ex);
+
+    [LoggerMessage(EventId = 1957, Level = LogLevel.Warning,
+        Message = "Could not find a JSON array in RenoDX mod source file \"{Url}\" — found 'null'")]
+    private partial void LogRenoDXDatabaseFileArrayNotFound(string url);
 }

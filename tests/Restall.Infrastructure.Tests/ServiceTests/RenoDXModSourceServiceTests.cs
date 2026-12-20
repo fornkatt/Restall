@@ -2,10 +2,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 using Microsoft.Extensions.Logging.Abstractions;
+using Restall.Application.Common;
 using Restall.Application.Common.Enums;
 using Restall.Application.DTOs.RenoDXDTOs;
+using Restall.Application.Interfaces.Driven;
 using Restall.Infrastructure.Services;
 using Restall.Infrastructure.Tests.Fakes;
+using System.Collections.Immutable;
 using System.Net;
 using System.Text;
 
@@ -56,10 +59,9 @@ public class RenoDXModSourceServiceTests
         var sut = CreateService(handler);
 
         var result = await sut.FetchGameModsAsync(TestContext.Current.CancellationToken);
-        var actual = Assert.Single(result.Value);
 
-        Assert.True(result.IsSuccess);
-        Assert.False(result.IsPartial);
+        var success = Assert.IsType<Success<ImmutableArray<RenoDXGameMod>>>(result.Value);
+        var actual = Assert.Single(success.Value);
         Assert.Equal(new RenoDXGameMod("Test Game",
             RenoDXModStatus.Done,
             "Tester",
@@ -79,14 +81,14 @@ public class RenoDXModSourceServiceTests
         var sut = CreateService(handler);
 
         var result = await sut.FetchGameModsAsync(TestContext.Current.CancellationToken);
-        var actual = Assert.Single(result.Value);
 
-        Assert.True(result.IsPartial);
+        var partial = Assert.IsType<Partial<ImmutableArray<RenoDXGameMod>>>(result.Value);
+        var actual = Assert.Single(partial.Value);
         Assert.Equal("Test Game", actual.Name);
     }
 
     [Fact]
-    public async Task FetchGameModsAsync_FileUnreachable_ReturnsErrorWithException()
+    public async Task FetchGameModsAsync_FileUnreachable_ReturnsFailure()
     {
         var handler = new FakeHttpMessageHandler();
         handler.RespondWith(GameModsUrl, new HttpResponseMessage(HttpStatusCode.NotFound));
@@ -94,12 +96,11 @@ public class RenoDXModSourceServiceTests
 
         var result = await sut.FetchGameModsAsync(TestContext.Current.CancellationToken);
 
-        Assert.False(result.IsSuccess);
-        Assert.IsType<HttpRequestException>(result.Exception);
+        Assert.IsType<Failure<FetchRenoDXModsFailure>>(result.Value);
     }
 
     [Fact]
-    public async Task FetchGameModsAsync_FileNotAJsonArray_ReturnsError()
+    public async Task FetchGameModsAsync_FileNotAJsonArray_ReturnsFailure()
     {
         var handler = new FakeHttpMessageHandler();
         handler.RespondWith(GameModsUrl, JsonResponse("{}"));
@@ -107,7 +108,7 @@ public class RenoDXModSourceServiceTests
 
         var result = await sut.FetchGameModsAsync(TestContext.Current.CancellationToken);
 
-        Assert.False(result.IsSuccess);
+        Assert.IsType<Failure<FetchRenoDXModsFailure>>(result.Value);
     }
 
     [Fact]
@@ -127,10 +128,8 @@ public class RenoDXModSourceServiceTests
         var sut = CreateService(handler);
         var result = await sut.FetchUnrealGenericModsAsync(TestContext.Current.CancellationToken);
 
-        var actual = Assert.Single(result.Value);
-
-        Assert.True(result.IsSuccess);
-        Assert.False(result.IsPartial);
+        var success = Assert.IsType<Success<ImmutableArray<RenoDXUnrealGenericMod>>>(result.Value);
+        var actual = Assert.Single(success.Value);
         Assert.Equal(new RenoDXUnrealGenericMod("Unreal Test Game",
             RenoDXModStatus.Wip,
             RenoDXUnrealGenericMod.UnrealModMethod.Upgrade,

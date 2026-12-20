@@ -3,12 +3,12 @@
 
 using Microsoft.Extensions.Logging;
 using Restall.Application.Common;
-using Restall.Application.Common.Enums;
 using Restall.Application.DTOs.RenoDXDTOs;
 using Restall.Application.Interfaces.Driven;
 using System.Collections.Immutable;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using static Restall.Application.Interfaces.Driven.FetchRenoDXModsFailure;
 
 namespace Restall.Infrastructure.Services;
 
@@ -38,19 +38,19 @@ internal sealed partial class RenoDXModSourceService : IRenoDXModSourceService
         _clientFactory = clientFactory;
     }
 
-    public Task<Result<ImmutableArray<RenoDXGameMod>>> FetchGameModsAsync(
-        CancellationToken cancellationToken = default) =>
+    public Task<TestPartialResult<ImmutableArray<RenoDXGameMod>, FetchRenoDXModsFailure>>
+        FetchGameModsAsync(CancellationToken cancellationToken = default) =>
         FetchEntriesAsync<RenoDXGameMod>(GameModsUrl, cancellationToken);
 
-    public Task<Result<ImmutableArray<RenoDXUnrealGenericMod>>> FetchUnrealGenericModsAsync(
-        CancellationToken cancellationToken = default) =>
+    public Task<TestPartialResult<ImmutableArray<RenoDXUnrealGenericMod>, FetchRenoDXModsFailure>>
+        FetchUnrealGenericModsAsync(CancellationToken cancellationToken = default) =>
         FetchEntriesAsync<RenoDXUnrealGenericMod>(UnrealGenericModsUrl, cancellationToken);
 
-    public Task<Result<ImmutableArray<RenoDXUnityGenericMod>>> FetchUnityGenericModsAsync(
-        CancellationToken cancellationToken = default) =>
+    public Task<TestPartialResult<ImmutableArray<RenoDXUnityGenericMod>, FetchRenoDXModsFailure>>
+        FetchUnityGenericModsAsync(CancellationToken cancellationToken = default) =>
         FetchEntriesAsync<RenoDXUnityGenericMod>(UnityGenericModsUrl, cancellationToken);
 
-    private async Task<Result<ImmutableArray<T>>> FetchEntriesAsync<T>(string url,
+    private async Task<TestPartialResult<ImmutableArray<T>, FetchRenoDXModsFailure>> FetchEntriesAsync<T>(string url,
         CancellationToken cancellationToken = default) where T : class
     {
         LogRenoDXDatabaseFileFetchStart(url);
@@ -65,24 +65,28 @@ internal sealed partial class RenoDXModSourceService : IRenoDXModSourceService
         }
         catch (HttpRequestException ex)
         {
-            return Result<ImmutableArray<T>>.Error($"Could not download 'RenoDX' mod database file from \"{url}\"",
-                ErrorType.DownloadFailed, ex);
+            LogRenoDXDatabaseFileDownloadFailure(url, ex);
+
+            return Failure(new Unavailable());
         }
         catch (OperationCanceledException ex) when (!cancellationToken.IsCancellationRequested)
         {
-            return Result<ImmutableArray<T>>.Error($"Request to \"{url}\" timed out", ErrorType.NetworkTimeout,
-                ex);
+            LogRenoDXDatabaseFileRequestTimeout(url, ex);
+
+            return Failure(new Unavailable());
         }
         catch (JsonException ex)
         {
-            return Result<ImmutableArray<T>>.Error($"Could not parse 'RenoDX' mod database file \"{url}\" as a JSON " +
-                                                   $"array", ErrorType.JsonParseFailure, ex);
+            LogRenoDXDatabaseFileParseFailure(url, ex);
+
+            return Failure(new Unavailable());
         }
 
         if (elements is null)
         {
-            return Result<ImmutableArray<T>>.Error($"Could not find a JSON array in 'RenoDX' mod database file" +
-                                                   $" \"{url}\"", ErrorType.JsonArrayNotFound);
+            LogRenoDXDatabaseFileArrayNotFound(url);
+
+            return Failure(new Unavailable());
         }
 
         var entries = ImmutableArray.CreateBuilder<T>(elements.Length);
@@ -100,9 +104,9 @@ internal sealed partial class RenoDXModSourceService : IRenoDXModSourceService
         LogRenoDXDatabaseFileReadComplete(entries.Count, url, skippedCount);
 
         if (skippedCount > 0)
-            return Result<ImmutableArray<T>>.Partial(entries.DrainToImmutable());
+            return new Partial<ImmutableArray<T>>(entries.DrainToImmutable());
 
-        return Result<ImmutableArray<T>>.Success(entries.DrainToImmutable());
+        return new Success<ImmutableArray<T>>(entries.DrainToImmutable());
     }
 
     private T? ReadEntry<T>(string url, JsonElement element) where T : class

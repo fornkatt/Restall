@@ -13,10 +13,6 @@ public sealed partial class FullLibraryRefreshUseCase
         Message = "Could not find any ReShade versions — the ReShade version list was not refreshed")]
     private partial void LogReShadeVersionsNotFound();
 
-    [LoggerMessage(EventId = 1251, Level = LogLevel.Warning,
-        Message = "Failed to fetch a RenoDX mod database file — Service returned: \"{ErrorMessage}\"")]
-    private partial void LogRenoDXModDatabaseFileFetchFailure(string? errorMessage, Exception? ex);
-
     [LoggerMessage(EventId = 1252, Level = LogLevel.Warning,
         Message = "Could not build the RenoDX mod database — Service returned: \"{ErrorMessage}\"")]
     private partial void LogRenoDXModDatabaseBuildFailure(string? errorMessage);

@@ -20,7 +20,7 @@ public interface IFileService
     TestResult<DeleteFileFailure> TryDeleteFile(string filePath, string? verifyOriginalFilename = null);
 }
 
-public union DeleteFileFailure(
+public readonly union DeleteFileFailure(
     DeleteFileFailure.FileNotFound,
     DeleteFileFailure.OriginalFilenameMismatch,
     DeleteFileFailure.PermissionDenied,

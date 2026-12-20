@@ -72,5 +72,7 @@ dotnet_diagnostic.IDE0005.severity = warning
 # noinspection EditorConfigKeyCorrectness
 dotnet_diagnostic.CS8509.severity = error
 
+resharper_convert_type_check_pattern_to_null_check_highlighting = hint
+
 [*.{yml,yaml}]
 indent_size = 2

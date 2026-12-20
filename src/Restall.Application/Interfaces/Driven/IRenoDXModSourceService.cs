@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 using Restall.Application.Common;
-using Restall.Application.Common.Enums;
 using Restall.Application.DTOs.RenoDXDTOs;
 using System.Collections.Immutable;
 
@@ -12,54 +11,30 @@ public interface IRenoDXModSourceService
 {
     /// <summary>
     /// Fetches supported RenoDX mods from a JSON database.
-    /// <br/>
-    /// <para>
-    /// Possible ResultErrors:
-    /// <br/>
-    /// <see cref="ErrorType.DownloadFailed"/>
-    /// <br/>
-    /// <see cref="ErrorType.NetworkTimeout"/>
-    /// <br/>
-    /// <see cref="ErrorType.JsonParseFailure"/>
-    /// <br/>
-    /// <see cref="ErrorType.JsonArrayNotFound"/>
-    /// </para>
+    /// Partial means some entries could not be read and were skipped.
     /// </summary>
-    Task<Result<ImmutableArray<RenoDXGameMod>>> FetchGameModsAsync(CancellationToken cancellationToken = default);
+    Task<TestPartialResult<ImmutableArray<RenoDXGameMod>, FetchRenoDXModsFailure>> FetchGameModsAsync(
+        CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Fetches known supported RenoDX Unreal generic mods from a JSON database.
-    /// <br/>
-    /// <para>
-    /// Possible ResultErrors:
-    /// <br/>
-    /// <see cref="ErrorType.DownloadFailed"/>
-    /// <br/>
-    /// <see cref="ErrorType.NetworkTimeout"/>
-    /// <br/>
-    /// <see cref="ErrorType.JsonParseFailure"/>
-    /// <br/>
-    /// <see cref="ErrorType.JsonArrayNotFound"/>
-    /// </para>
+    /// Partial means some entries could not be read and were skipped.
     /// </summary>
-    Task<Result<ImmutableArray<RenoDXUnrealGenericMod>>> FetchUnrealGenericModsAsync(
+    Task<TestPartialResult<ImmutableArray<RenoDXUnrealGenericMod>, FetchRenoDXModsFailure>> FetchUnrealGenericModsAsync(
         CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Fetches known supported RenoDX Unity generic mods from a JSON database.
-    /// <br/>
-    /// <para>
-    /// Possible ResultErrors:
-    /// <br/>
-    /// <see cref="ErrorType.DownloadFailed"/>
-    /// <br/>
-    /// <see cref="ErrorType.NetworkTimeout"/>
-    /// <br/>
-    /// <see cref="ErrorType.JsonParseFailure"/>
-    /// <br/>
-    /// <see cref="ErrorType.JsonArrayNotFound"/>
-    /// </para>
+    /// Partial means some entries could not be read and were skipped.
     /// </summary>
-    Task<Result<ImmutableArray<RenoDXUnityGenericMod>>> FetchUnityGenericModsAsync(
+    Task<TestPartialResult<ImmutableArray<RenoDXUnityGenericMod>, FetchRenoDXModsFailure>> FetchUnityGenericModsAsync(
         CancellationToken cancellationToken = default);
+}
+
+public readonly union FetchRenoDXModsFailure(
+    FetchRenoDXModsFailure.Unavailable)
+{
+    public sealed record Unavailable;
+
+    public static Failure<FetchRenoDXModsFailure> Failure(FetchRenoDXModsFailure reason) => new(reason);
 }

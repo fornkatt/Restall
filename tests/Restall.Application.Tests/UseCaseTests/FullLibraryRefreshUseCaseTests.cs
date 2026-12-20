@@ -116,6 +116,23 @@ public class FullLibraryRefreshUseCaseTests
     }
 
     [Fact]
+    public async Task ExecuteAsync_GameModsFetchIsPartial_ReturnsIncompleteWarningAndLoadsFetchedGameMods()
+    {
+        ArrangeSuccessfulRefresh();
+        var lastLoadedGameMod = s_testGameMod with { Author = "Earlier Author" };
+        _renoDXCatalog.LoadModDatabase(new RenoDXModDatabase([lastLoadedGameMod], [s_unrealGenericMod],
+            [s_unityGenericMod]));
+        _renoDXModSourceService.ReturnPartialGameMods([s_testGameMod]);
+        var sut = CreateUseCase();
+
+        var actual = await sut.ExecuteAsync();
+
+        Assert.Equal("Couldn't read the whole RenoDX mod list, so some mods may be missing.",
+            Assert.Single(actual.Warnings));
+        Assert.Equal(s_testGameMod, Assert.Single(_renoDXCatalog.ModDatabase.GameMods));
+    }
+
+    [Fact]
     public async Task ExecuteAsync_GameScanFails_ReturnsScanErrorMessageAndStillLoadsSnapshot()
     {
         ArrangeSuccessfulRefresh();

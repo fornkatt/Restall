@@ -10,33 +10,36 @@ namespace Restall.Application.Tests.Fakes;
 
 public sealed class FakeRenoDXModSourceService : IRenoDXModSourceService
 {
-    private Result<ImmutableArray<RenoDXGameMod>>? _gameMods;
-    private Result<ImmutableArray<RenoDXUnrealGenericMod>>? _unrealGenericMods;
-    private Result<ImmutableArray<RenoDXUnityGenericMod>>? _unityGenericMods;
+    private TestPartialResult<ImmutableArray<RenoDXGameMod>, FetchRenoDXModsFailure>? _gameMods;
+    private TestPartialResult<ImmutableArray<RenoDXUnrealGenericMod>, FetchRenoDXModsFailure>? _unrealGenericMods;
+    private TestPartialResult<ImmutableArray<RenoDXUnityGenericMod>, FetchRenoDXModsFailure>? _unityGenericMods;
 
     public void ReturnGameMods(ImmutableArray<RenoDXGameMod> gameMods) =>
-        _gameMods = Result<ImmutableArray<RenoDXGameMod>>.Success(gameMods);
+        _gameMods = new Success<ImmutableArray<RenoDXGameMod>>(gameMods);
+
+    public void ReturnPartialGameMods(ImmutableArray<RenoDXGameMod> gameMods) =>
+        _gameMods = new Partial<ImmutableArray<RenoDXGameMod>>(gameMods);
 
     public void ReturnGameModsFailure() =>
-        _gameMods = Result<ImmutableArray<RenoDXGameMod>>.Error("Fake game mods failure");
+        _gameMods = FetchRenoDXModsFailure.Failure(new FetchRenoDXModsFailure.Unavailable());
 
     public void ReturnUnrealGenericMods(ImmutableArray<RenoDXUnrealGenericMod> unrealGenericMods) =>
-        _unrealGenericMods = Result<ImmutableArray<RenoDXUnrealGenericMod>>.Success(unrealGenericMods);
+        _unrealGenericMods = new Success<ImmutableArray<RenoDXUnrealGenericMod>>(unrealGenericMods);
 
     public void ReturnUnityGenericMods(ImmutableArray<RenoDXUnityGenericMod> unityGenericMods) =>
-        _unityGenericMods = Result<ImmutableArray<RenoDXUnityGenericMod>>.Success(unityGenericMods);
+        _unityGenericMods = new Success<ImmutableArray<RenoDXUnityGenericMod>>(unityGenericMods);
 
-    public Task<Result<ImmutableArray<RenoDXGameMod>>> FetchGameModsAsync(
+    public Task<TestPartialResult<ImmutableArray<RenoDXGameMod>, FetchRenoDXModsFailure>> FetchGameModsAsync(
         CancellationToken cancellationToken = default) =>
         Task.FromResult(_gameMods ?? throw new InvalidOperationException("No fake RenoDX game mods are set up"));
 
-    public Task<Result<ImmutableArray<RenoDXUnrealGenericMod>>> FetchUnrealGenericModsAsync(
-        CancellationToken cancellationToken = default) =>
+    public Task<TestPartialResult<ImmutableArray<RenoDXUnrealGenericMod>, FetchRenoDXModsFailure>>
+        FetchUnrealGenericModsAsync(CancellationToken cancellationToken = default) =>
         Task.FromResult(_unrealGenericMods ??
                         throw new InvalidOperationException("No fake RenoDX Unreal generic mods are set up"));
 
-    public Task<Result<ImmutableArray<RenoDXUnityGenericMod>>> FetchUnityGenericModsAsync(
-        CancellationToken cancellationToken = default) =>
+    public Task<TestPartialResult<ImmutableArray<RenoDXUnityGenericMod>, FetchRenoDXModsFailure>>
+        FetchUnityGenericModsAsync(CancellationToken cancellationToken = default) =>
         Task.FromResult(_unityGenericMods ??
                         throw new InvalidOperationException("No fake RenoDX Unity generic mods are set up"));
 }
