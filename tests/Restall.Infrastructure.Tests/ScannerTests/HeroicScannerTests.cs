@@ -6,7 +6,7 @@ using Restall.Application.Common.Enums;
 using Restall.Domain.Entities;
 using Restall.Infrastructure.DTOs;
 using Restall.Infrastructure.Scanners;
-using Restall.Infrastructure.Tests.HeroicTests.Common;
+using Restall.Infrastructure.Tests.ParserTests.Common;
 
 namespace Restall.Infrastructure.Tests.ScannerTests;
 

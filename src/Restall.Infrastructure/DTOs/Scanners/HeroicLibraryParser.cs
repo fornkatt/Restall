@@ -3,7 +3,7 @@
 
 namespace Restall.Infrastructure.DTOs.Scanners;
 
-internal sealed record HeroicLibrary(
+internal sealed record HeroicLibraryParser(
     string AppName,
     string Title
     );

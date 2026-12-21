@@ -3,11 +3,11 @@
 
 using Restall.Domain.Entities;
 using Restall.Infrastructure.Scanners.Parsers;
-using Restall.Infrastructure.Tests.HeroicTests.Common;
+using Restall.Infrastructure.Tests.ParserTests.Common;
 
-namespace Restall.Infrastructure.Tests.HeroicTests;
+namespace Restall.Infrastructure.Tests.ParserTests;
 
-public class HeroicLibraryTests
+public class HeroicLibraryParserTests
 {
     public static TheoryData<Game.Platform, string, string> ValidEntries => new()
     {

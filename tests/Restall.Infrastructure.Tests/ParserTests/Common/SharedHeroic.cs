@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 
-namespace Restall.Infrastructure.Tests.HeroicTests.Common;
+namespace Restall.Infrastructure.Tests.ParserTests.Common;
 
 public static class SharedHeroic
 {

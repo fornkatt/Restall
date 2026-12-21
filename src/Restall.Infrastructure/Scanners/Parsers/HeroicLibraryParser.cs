@@ -4,7 +4,6 @@
 using Restall.Application.Common;
 using Restall.Application.Common.Enums;
 using Restall.Domain.Entities;
-using Restall.Infrastructure.DTOs.Scanners;
 using Restall.Infrastructure.Helpers;
 using System.Text.Json;
 
@@ -12,7 +11,7 @@ namespace Restall.Infrastructure.Scanners.Parsers;
 
 internal static class HeroicLibraryParser
 {
-    internal static Result<List<HeroicLibrary>> LibraryParser(string libraryJson, Game.Platform platform)
+    internal static Result<List<DTOs.Scanners.HeroicLibraryParser>> LibraryParser(string libraryJson, Game.Platform platform)
     {
         var arrayKey = platform switch
         {
@@ -23,7 +22,7 @@ internal static class HeroicLibraryParser
 
         try
         {
-            List<HeroicLibrary> libraries = [];
+            List<DTOs.Scanners.HeroicLibraryParser> libraries = [];
             using var doc = JsonDocument.Parse(libraryJson);
             foreach (var entry in doc.RootElement.GetProperty(arrayKey).EnumerateArray())
             {
@@ -31,25 +30,25 @@ internal static class HeroicLibraryParser
 
                 var title = GameScanHelper.ReadJsonString(entry, "title");
 
-                libraries.Add(new HeroicLibrary(appName, title));
+                libraries.Add(new DTOs.Scanners.HeroicLibraryParser(appName, title));
             }
 
-            return Result<List<HeroicLibrary>>.Success(libraries);
+            return Result<List<DTOs.Scanners.HeroicLibraryParser>>.Success(libraries);
         }
         catch (JsonException ex)
         {
-            return Result<List<HeroicLibrary>>.Error($"Could not parse Heroic's {platform} library file",
+            return Result<List<DTOs.Scanners.HeroicLibraryParser>>.Error($"Could not parse Heroic's {platform} library file",
                 ErrorType.JsonParseFailure, ex);
         }
         catch (KeyNotFoundException ex)
         {
-            return Result<List<HeroicLibrary>>.Error(
+            return Result<List<DTOs.Scanners.HeroicLibraryParser>>.Error(
                 $"Could not find \"{arrayKey}\" in Heroic's {platform} library file",
                 ErrorType.JsonArrayNotFound, ex);
         }
         catch (InvalidOperationException ex)
         {
-            return Result<List<HeroicLibrary>>.Error($"Unexpected JSON shape in Heroic's {platform} library file",
+            return Result<List<DTOs.Scanners.HeroicLibraryParser>>.Error($"Unexpected JSON shape in Heroic's {platform} library file",
                 ErrorType.JsonArrayNotFound, ex);
         }
     }
