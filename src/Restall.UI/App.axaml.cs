@@ -50,6 +50,11 @@ public class App : Avalonia.Application
 
     private static readonly string s_localDataDirectory =
         GetAppDirectory(Environment.SpecialFolder.LocalApplicationData);
+    private static readonly string s_userProfile = GetBaseDirectory(Environment.SpecialFolder.UserProfile);
+
+    private static readonly string s_programData = GetBaseDirectory(Environment.SpecialFolder.CommonApplicationData);
+
+    private static readonly string s_roamingAppData = GetBaseDirectory(Environment.SpecialFolder.ApplicationData);
 
     private static readonly string s_cacheDirectory = OperatingSystem.IsLinux()
         ? GetXdgAppDirectory("XDG_CACHE_HOME", ".cache")
@@ -62,6 +67,8 @@ public class App : Avalonia.Application
         : s_localDataDirectory;
 
     private static readonly string s_logsDirectory = Path.Combine(s_stateRootDirectory, LogsFolderName);
+
+
 
     internal static void CreateBootstrapLogger() => SerilogSetup.CreateBootstrapLogger(s_logsDirectory);
 
@@ -140,6 +147,9 @@ public class App : Avalonia.Application
     private static string GetAppDirectory(Environment.SpecialFolder baseFolder) => Path.Combine(
         Environment.GetFolderPath(baseFolder, Environment.SpecialFolderOption.DoNotVerify), AppFolderName);
 
+    private static string GetBaseDirectory(Environment.SpecialFolder folder) =>
+        Environment.GetFolderPath(folder, Environment.SpecialFolderOption.DoNotVerify);
+
     private static string GetXdgAppDirectory(string variableName, string defaultFolderInHome)
     {
         var value = Environment.GetEnvironmentVariable(variableName);
@@ -162,7 +172,10 @@ public class App : Avalonia.Application
             s_logsDirectory,
             s_cacheDirectory,
             s_settingsDirectory,
-            s_localDataDirectory);
+            s_localDataDirectory,
+            s_userProfile,
+            s_programData,
+            s_roamingAppData);
         services.AddUIServices(s_logsDirectory);
     }
 }

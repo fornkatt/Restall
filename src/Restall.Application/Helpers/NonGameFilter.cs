@@ -18,10 +18,6 @@ public static class NonGameFilter
         "Lossless Scaling",
         "SteamVR",
         "DigitalCompanion",
-        "Demo",
-        "Beta",
-        "Playtest",
-        "Dedicated Server"
     ];
 
     private static readonly string[] s_nonGameSuffixes =

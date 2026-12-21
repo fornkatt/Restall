@@ -5,6 +5,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Restall.Application.Common.Enums;
 using Restall.Infrastructure.DTOs;
 using Restall.Infrastructure.Scanners;
+using Restall.Infrastructure.Scanners.Parsers;
 using Restall.Infrastructure.Services;
 
 namespace Restall.Infrastructure.Tests.ScannerTests;
@@ -111,11 +112,42 @@ public class SteamScannerTests : IDisposable
         Assert.Empty(actual.Value);
     }
 
+    [Fact]
+    public async Task ScanAsync_AppInfoSaysTool_IgnoresIt()
+    {
+        // Arrange
+        CreateInstalledGame("340", "Half-Life 2: Lost Coast", "Half-Life 2");
+        WriteAppInfo(appId: 340, type: 4);
+        var sut = CreateScanner();
+
+        // Act
+        var actual = await sut.ScanAsync(TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.True(actual.IsSuccess);
+        Assert.False(actual.IsPartial);
+        Assert.Empty(actual.Value);
+    }
+
+    [Fact]
+    public async Task ScanAsync_AppInfoSaysGame_KeepsItDespiteNonGameName()
+    {
+        // Arrange
+        CreateInstalledGame("999", "Proton Adventure", "Proton Adventure");
+        WriteAppInfo(appId: 999, type: 1);
+        var sut = CreateScanner();
+
+        // Act
+        var actual = await sut.ScanAsync(TestContext.Current.CancellationToken);
+
+        // Assert
+        var game = Assert.Single(actual.Value);
+        Assert.Equal("Proton Adventure", game.Name);
+    }
+
 
     private HostFolders CreateHostFolders() =>
         new(UserProfile: _root,
-            ConfigHome: Path.Combine(_root, ".config"),
-            DataHome: Path.Combine(_root, ".local", "share"),
             ProgramData: _root,
             RoamingAppData: _root);
 
@@ -142,4 +174,23 @@ public class SteamScannerTests : IDisposable
         CreateManifest(appId, name, installDir);
         Directory.CreateDirectory(Path.Combine(SteamRoot, "steamapps", "common", installDir));
     }
+
+    private void WriteAppInfo(uint appId, uint type)
+    {
+        var folder = Directory.CreateDirectory(Path.Combine(SteamRoot, "appcache", "appinfo")).FullName;
+        var shard = SteamAppInfoParser.GetShardIndex(appId);
+        using var writer = new BinaryWriter(File.Create(Path.Combine(folder, $"appinfo_{shard:x2}.vdf")));
+
+        writer.Write(0x0756442Au);    // version 42
+        writer.Write(new byte[12]);   // universe, shard index, shard count
+        writer.Write(1u);             // app count
+        writer.Write(new byte[24]);   // rest of the header
+        writer.Write(appId);
+        writer.Write(new byte[8]);    // data offset and size
+        writer.Write(41u);            // summary size: 37 + 4
+        writer.Write(new byte[37]);   // fields before the type
+        writer.Write(type);
+    }
+
+
 }

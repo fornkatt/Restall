@@ -8,23 +8,30 @@ namespace Restall.Infrastructure.Tests.DTOTests;
 public class HostFoldersTests
 {
     [Fact]
-    public void FromEnvironment_ConfigHome_IsConfigFolderUnderUserProfile()
+    public void ConfigHome_IsConfigFolderUnderUserProfile()
     {
+        // Arrange
+        var sut = new HostFolders("home", "programData", "roaming");
+
         // Act
-        var actual = HostFolders.FromEnvironment();
-        var expected = Path.Combine(actual.UserProfile, ".config");
+        var actual = sut.ConfigHome;
+
         // Assert
-        Assert.Equal(expected, actual.ConfigHome);
+        Assert.Equal(Path.Combine("home", ".config"), actual);
     }
 
     [Fact]
-    public void FromEnvironment_DataHome_IsLocalShareFolderUnderUserProfile()
+    public void DataHome_IsLocalShareFolderUnderUserProfile()
     {
+        // Arrange
+        var sut = new HostFolders("home", "programData", "roaming");
+
         // Act
-        var actual = HostFolders.FromEnvironment();
-        var expected = Path.Combine(actual.UserProfile, ".local", "share");
+        var actual = sut.DataHome;
+
         // Assert
-        Assert.Equal(expected, actual.DataHome);
+        Assert.Equal(Path.Combine("home", ".local", "share"), actual);
     }
+
 
 }

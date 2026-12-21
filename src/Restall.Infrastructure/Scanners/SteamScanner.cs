@@ -9,9 +9,11 @@ using Restall.Application.Helpers;
 using Restall.Application.Interfaces.Driven;
 using Restall.Domain.Entities;
 using Restall.Infrastructure.DTOs;
+using Restall.Infrastructure.DTOs.Scanners;
 using Restall.Infrastructure.Helpers;
 using Restall.Infrastructure.Interfaces;
 using Restall.Infrastructure.Scanners.Common;
+using Restall.Infrastructure.Scanners.Parsers;
 using System.Collections.Immutable;
 using System.Text.RegularExpressions;
 
@@ -24,6 +26,8 @@ internal sealed partial class SteamScanner : IGameScanner
     private const string CommonFolderName = "common";
     private const string AppManifestPrefix = "appmanifest_";
     private const string AppManifestSearchPattern = "appmanifest_*.acf";
+    private const string AppCacheFolderName = "appcache";
+    private const string AppInfoFolderName = "appinfo";
 
     private readonly ILogger<SteamScanner> _logger;
     private readonly HostFolders _hostFolders;
@@ -60,12 +64,14 @@ internal sealed partial class SteamScanner : IGameScanner
             return Result<ImmutableArray<ScannedGame>>.Error(librariesResult.Message,
                 librariesResult.ErrorType,
                 librariesResult.Exception);
+
+
         foreach (var library in librariesResult.Value!)
         {
-            var libraryResult = ScanSteamLibrary(library);
+            var libraryResult = ScanSteamLibrary(steamRoot, library);
             if (!libraryResult.IsSuccess)
             {
-                LogSteamLibraryScanFailure(library, librariesResult.Exception!);
+                LogSteamLibraryScanFailure(library, libraryResult.Exception!);
                 entriesSkipped = true;
                 continue;
             }
@@ -83,7 +89,7 @@ internal sealed partial class SteamScanner : IGameScanner
         return Result<ImmutableArray<ScannedGame>>.Success([.. games]);
     }
 
-    private Result<ImmutableArray<ScannedGame>> ScanSteamLibrary(string library)
+    private Result<ImmutableArray<ScannedGame>> ScanSteamLibrary(string steamRoot, string library)
     {
         List<ScannedGame> games = [];
         var skippedCount = 0;
@@ -105,14 +111,14 @@ internal sealed partial class SteamScanner : IGameScanner
         if (!acfFilesResult.IsSuccess)
             return Result<ImmutableArray<ScannedGame>>.Error(acfFilesResult.Message, acfFilesResult.ErrorType,
                 acfFilesResult.Exception);
-
+        var appInfos = GetAppInfos(steamRoot, acfFilesResult.Value!);
         foreach (var acf in acfFilesResult.Value!)
         {
-            var appId = Path.GetFileNameWithoutExtension(acf).Replace(AppManifestPrefix, "");
+            var appId = GetAppId(acf);
             var contentResult = FileSystemHelper.ReadAllText(acf);
             if (!contentResult.IsSuccess)
             {
-                LogSteamAcfFilesParseFailure(acf, contentResult.Exception!);
+                LogSteamAcfFileReadFailure(acf, contentResult.Exception!);
                 skippedCount++;
                 continue;
             }
@@ -136,8 +142,20 @@ internal sealed partial class SteamScanner : IGameScanner
                 continue;
             }
 
-            if (NonGameFilter.NonGame(name)) continue;
-            if (NonGameFilter.NonGame(installDir)) continue;
+
+            if (appInfos.TryGetValue(ParseAppId(appId), out var appInfo))
+            {
+                if (!appInfo.IsGame)
+                {
+                    LogSteamAppNotAGame(name, appId, appInfo.Type);
+                    continue;
+                }
+            }
+            else if (NonGameFilter.NonGame(name) || NonGameFilter.NonGame(installDir))
+            {
+                continue;
+            }
+
 
             var rootPath = Path.Combine(steamapps, CommonFolderName, installDir);
             var rootPresence = GameScanHelper.GetPathAvailability(rootPath).Presence;
@@ -186,4 +204,27 @@ internal sealed partial class SteamScanner : IGameScanner
 
         return Result<List<string>>.Success(libraries);
     }
+
+    private Dictionary<uint, SteamAppInfo> GetAppInfos(string steamRoot, string[] acfFiles)
+    {
+        var appInfos = new Dictionary<uint, SteamAppInfo>();
+        var appIds = acfFiles.Select(acf => ParseAppId(GetAppId(acf))).ToHashSet();
+        foreach (var shard in appIds.Select(SteamAppInfoParser.GetShardIndex).Distinct())
+        {
+            var path = Path.Combine(steamRoot, AppCacheFolderName, AppInfoFolderName, $"appinfo_{shard:x2}.vdf");
+            var streamResult = FileSystemHelper.OpenRead(path);
+            if (!streamResult.IsSuccess) continue;
+            using var stream = streamResult.Value!;
+            var appInfosResult = SteamAppInfoParser.AppInfoParser(stream, appIds);
+            if (!appInfosResult.IsSuccess) continue;
+            foreach (var (appId, appInfo) in appInfosResult.Value!)
+                appInfos[appId] = appInfo;
+        }
+        return appInfos;
+
+    }
+    private static string GetAppId(string acf) =>
+        Path.GetFileNameWithoutExtension(acf).Replace(AppManifestPrefix, "");
+
+    private static uint ParseAppId(string appId) => uint.TryParse(appId, out var id) ? id : 0;
 }

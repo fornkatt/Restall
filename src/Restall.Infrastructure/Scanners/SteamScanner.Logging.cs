@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 using Microsoft.Extensions.Logging;
+using Restall.Infrastructure.Scanners.Common.Enums;
 
 namespace Restall.Infrastructure.Scanners;
 
@@ -9,8 +10,8 @@ namespace Restall.Infrastructure.Scanners;
 internal sealed partial class SteamScanner
 {
     [LoggerMessage(EventId = 1750, Level = LogLevel.Error,
-        Message = "Failed to parse acf files \"{Acf}\" in the Steam library")]
-    private partial void LogSteamAcfFilesParseFailure(string acf, Exception ex);
+        Message = "Failed to read acf file \"{Acf}\" in the Steam library")]
+    private partial void LogSteamAcfFileReadFailure(string acf, Exception ex);
 
     [LoggerMessage(EventId = 1751, Level = LogLevel.Debug,
         Message = "Could not find 'steamapps' in Steam library folder: \"{LibraryFolder}\"")]
@@ -31,5 +32,9 @@ internal sealed partial class SteamScanner
     [LoggerMessage(EventId = 1755, Level = LogLevel.Error,
         Message = "Failed to scan the Steam library \"{Library}\"")]
     private partial void LogSteamLibraryScanFailure(string library, Exception ex);
+
+    [LoggerMessage(EventId = 1756, Level = LogLevel.Debug,
+        Message = "Ignoring \"{Name}\" with AppId: \"{AppId}\" — Steam app type {Type} is not a game")]
+    private partial void LogSteamAppNotAGame(string name, string appId, SteamAppType type);
 
 }

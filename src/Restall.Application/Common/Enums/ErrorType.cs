@@ -38,4 +38,7 @@ public enum ErrorType
     // XML
     XmlParseFailure,
 
+    // VDF
+    VdfParseFailure
+
 }

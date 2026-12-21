@@ -28,11 +28,12 @@ public static class InfrastructureServiceCollectionExtensions
         string logsDirectory,
         string cacheDirectory,
         string settingsDirectory,
-        string legacySettingsDirectory)
+        string legacySettingsDirectory,
+        string userProfile,
+        string programData,
+        string roamingAppData)
     {
         services.ConfigureLogging(logsDirectory);
-
-        services.AddSingleton<IPathService, PathService>();
 
         services.AddSingleton<IUpdateCheckService, UpdateCheckService>();
 
@@ -40,7 +41,7 @@ public static class InfrastructureServiceCollectionExtensions
             .AddSingleton<IVersionCatalog, VersionCatalog>();
 
         services
-            .AddPlatformScanners(settingsDirectory, legacySettingsDirectory)
+            .AddPlatformScanners(settingsDirectory, legacySettingsDirectory, userProfile, programData, roamingAppData)
             .AddSingleton<IEngineDetectionService, EngineDetectionService>()
             .AddSingleton<IGameDetectionService, GameDetectionService>()
             .AddSingleton<IModDetectionService, ModDetectionService>()
@@ -80,9 +81,10 @@ public static class InfrastructureServiceCollectionExtensions
     }
 
     private static IServiceCollection AddPlatformScanners(this IServiceCollection services,
-        string settingsDirectory, string legacySettingsDirectory) =>
+        string settingsDirectory, string legacySettingsDirectory,
+        string userProfile, string programData, string roamingAppData) =>
         services
-            .AddSingleton(HostFolders.FromEnvironment())
+            .AddSingleton(new HostFolders(userProfile, programData, roamingAppData))
             .AddSingleton(CreateRegistryReader())
             .AddSingleton<ICustomGameFolderStore>(sp =>
                 new JsonCustomGameFolderStore(

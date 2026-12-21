@@ -113,8 +113,6 @@ public class EpicScannerTests : IDisposable
 
     private HostFolders CreateHostFolders() =>
         new(UserProfile: _root,
-            ConfigHome: _root,
-            DataHome: _root,
             ProgramData: Path.Combine(_root, "ProgramData"),
             RoamingAppData: _root);
 

@@ -11,4 +11,8 @@ internal sealed partial class CustomFolderScanner
     [LoggerMessage(EventId = 2050, Level = LogLevel.Warning,
         Message = "Could not find custom game folder \"{FolderPath}\"")]
     private partial void LogCustomGameFolderNotFound(string folderPath);
+
+    [LoggerMessage(EventId = 2051, Level = LogLevel.Error,
+        Message = "Failed to read Custom game folder \"{FolderPath}\"")]
+    private partial void LogCustomGameFolderReadFailure(string folderPath, Exception ex);
 }

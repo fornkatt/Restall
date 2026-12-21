@@ -14,12 +14,11 @@ using System.Collections.Immutable;
 namespace Restall.Infrastructure.Scanners;
 
 /// <summary>
-/// Changes: GameScannerOrchestrator calls <see cref="CheckAvailability"/> first and only calls
-/// A root that is missing is being skipped or can't be read is being ignored.
+/// GameScannerOrchestrator calls "CheckAvailability" first, and only calls
 /// <br/>
-/// <br/>
-/// GetDirectories in FileSystemHelper. turns the expected file system exceptions into a <c>Result</c>
+/// A missing folder is ignored. A folder that can't be read is skipped, which makes the result Partial.
 /// </summary>
+
 internal sealed partial class CustomFolderScanner : IGameScanner
 {
     private readonly ICustomGameFolderProvider _folderProvider;
@@ -58,11 +57,12 @@ internal sealed partial class CustomFolderScanner : IGameScanner
 
             if (!subFoldersResult.IsSuccess)
             {
+                LogCustomGameFolderReadFailure(root, subFoldersResult.Exception!);
                 skippedCount++;
                 continue;
             }
 
-            foreach (var sub in Directory.EnumerateDirectories(root))
+            foreach (var sub in subFoldersResult.Value!)
             {
                 var name = Path.GetFileName(sub);
                 if (NonGameFilter.NonGame(name)) continue;

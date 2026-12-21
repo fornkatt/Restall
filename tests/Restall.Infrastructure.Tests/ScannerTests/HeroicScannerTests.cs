@@ -139,8 +139,6 @@ public class HeroicScannerTests : IDisposable
 
     private HostFolders CreateHostFolders() =>
         new(UserProfile: _root,
-            ConfigHome: Path.Combine(_root, ".config"),
-            DataHome: Path.Combine(_root, ".local", "share"),
             ProgramData: _root,
             RoamingAppData: Path.Combine(_root, "AppData", "Roaming"));
 

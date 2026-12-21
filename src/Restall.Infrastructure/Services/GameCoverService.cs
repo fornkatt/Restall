@@ -143,7 +143,7 @@ internal sealed partial class GameCoverService : IGameCoverService
 
         var productId = game.PlatformId;
         var webCacheRoot = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),
+            _hostFolders.ProgramData,
             "GOG.com", "Galaxy", "webcache");
 
         if (!Directory.Exists(webCacheRoot)) return null;

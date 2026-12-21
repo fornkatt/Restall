@@ -5,21 +5,13 @@ namespace Restall.Infrastructure.DTOs;
 
 internal sealed record HostFolders(
     string UserProfile,
-    string ConfigHome,
-    string DataHome,
     string ProgramData,
     string RoamingAppData)
 {
-    internal static HostFolders FromEnvironment()
-    {
-        var userProfile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-        return new HostFolders(
-            userProfile,
-            Path.Combine(userProfile, ".config"),
-            Path.Combine(userProfile, ".local", "share"),
-            Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),
-            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData));
-    }
-
-
+    private const string ConfigFolderName = ".config";
+    private const string LocalFolderName = ".local";
+    private const string ShareFolderName = "share";
+    public string ConfigHome { get; } = Path.Combine(UserProfile, ConfigFolderName);
+    public string DataHome { get; } = Path.Combine(UserProfile, LocalFolderName, ShareFolderName);
 }
+
