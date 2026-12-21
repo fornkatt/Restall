@@ -17,10 +17,6 @@ public sealed partial class FullLibraryRefreshUseCase
         Message = "Could not build the RenoDX mod database — Service returned: \"{ErrorMessage}\"")]
     private partial void LogRenoDXModDatabaseBuildFailure(string? errorMessage);
 
-    [LoggerMessage(EventId = 1253, Level = LogLevel.Warning,
-        Message = "Failed to fetch the RenoDX Snapshot release — Service returned: \"{ErrorMessage}\"")]
-    private partial void LogRenoDXSnapshotFetchFailure(string? errorMessage, Exception? ex);
-
     [LoggerMessage(EventId = 1254, Level = LogLevel.Warning,
         Message = "Failed to fetch the RenoDX Nightly releases — Service returned: \"{ErrorMessage}\"")]
     private partial void LogRenoDXNightliesFetchFailure(string? errorMessage, Exception? ex);

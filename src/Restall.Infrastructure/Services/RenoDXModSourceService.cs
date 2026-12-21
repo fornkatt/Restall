@@ -8,6 +8,7 @@ using Restall.Application.Interfaces.Driven;
 using System.Collections.Immutable;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using static Restall.Application.Common.TestResult;
 using static Restall.Application.Interfaces.Driven.FetchRenoDXModsFailure;
 
 namespace Restall.Infrastructure.Services;
@@ -104,9 +105,9 @@ internal sealed partial class RenoDXModSourceService : IRenoDXModSourceService
         LogRenoDXDatabaseFileReadComplete(entries.Count, url, skippedCount);
 
         if (skippedCount > 0)
-            return new Partial<ImmutableArray<T>>(entries.DrainToImmutable());
+            return Partial(entries.DrainToImmutable());
 
-        return new Success<ImmutableArray<T>>(entries.DrainToImmutable());
+        return Ok(entries.DrainToImmutable());
     }
 
     private T? ReadEntry<T>(string url, JsonElement element) where T : class

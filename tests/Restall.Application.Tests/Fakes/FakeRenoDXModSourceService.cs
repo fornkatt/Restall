@@ -5,6 +5,7 @@ using Restall.Application.Common;
 using Restall.Application.DTOs.RenoDXDTOs;
 using Restall.Application.Interfaces.Driven;
 using System.Collections.Immutable;
+using static Restall.Application.Common.TestResult;
 
 namespace Restall.Application.Tests.Fakes;
 
@@ -15,19 +16,19 @@ public sealed class FakeRenoDXModSourceService : IRenoDXModSourceService
     private TestPartialResult<ImmutableArray<RenoDXUnityGenericMod>, FetchRenoDXModsFailure>? _unityGenericMods;
 
     public void ReturnGameMods(ImmutableArray<RenoDXGameMod> gameMods) =>
-        _gameMods = new Success<ImmutableArray<RenoDXGameMod>>(gameMods);
+        _gameMods = Ok(gameMods);
 
     public void ReturnPartialGameMods(ImmutableArray<RenoDXGameMod> gameMods) =>
-        _gameMods = new Partial<ImmutableArray<RenoDXGameMod>>(gameMods);
+        _gameMods = Partial(gameMods);
 
     public void ReturnGameModsFailure() =>
         _gameMods = FetchRenoDXModsFailure.Failure(new FetchRenoDXModsFailure.Unavailable());
 
     public void ReturnUnrealGenericMods(ImmutableArray<RenoDXUnrealGenericMod> unrealGenericMods) =>
-        _unrealGenericMods = new Success<ImmutableArray<RenoDXUnrealGenericMod>>(unrealGenericMods);
+        _unrealGenericMods = Ok(unrealGenericMods);
 
     public void ReturnUnityGenericMods(ImmutableArray<RenoDXUnityGenericMod> unityGenericMods) =>
-        _unityGenericMods = new Success<ImmutableArray<RenoDXUnityGenericMod>>(unityGenericMods);
+        _unityGenericMods = Ok(unityGenericMods);
 
     public Task<TestPartialResult<ImmutableArray<RenoDXGameMod>, FetchRenoDXModsFailure>> FetchGameModsAsync(
         CancellationToken cancellationToken = default) =>

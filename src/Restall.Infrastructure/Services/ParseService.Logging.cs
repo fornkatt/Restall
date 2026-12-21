@@ -100,4 +100,16 @@ internal sealed partial class ParseService
     [LoggerMessage(EventId = 1122, Level = LogLevel.Warning,
         Message = "Could not find any RenoDX files on \"{Url}\"")]
     private partial void LogRenoDXAddonFileListEmpty(string url);
+
+    [LoggerMessage(EventId = 1123, Level = LogLevel.Warning,
+        Message = "Failed to load RenoDX snapshot page \"{Url}\"")]
+    private partial void LogRenoDXSnapshotPageLoadFailure(string url, Exception ex);
+
+    [LoggerMessage(EventId = 1124, Level = LogLevel.Warning,
+        Message = "Failed to load RenoDX snapshot page \"{Url}\" — the request timed out")]
+    private partial void LogRenoDXSnapshotPageRequestTimeout(string url, Exception ex);
+
+    [LoggerMessage(EventId = 1125, Level = LogLevel.Warning,
+        Message = "Could not find the release date on RenoDX snapshot page \"{Url}\" — found \"{OriginalValue}\"")]
+    private partial void LogRenoDXSnapshotReleaseDateNotFound(string url, string originalValue);
 }

@@ -2,7 +2,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 using Microsoft.Extensions.Logging.Abstractions;
+using Restall.Application.Common;
 using Restall.Application.Common.Enums;
+using Restall.Application.DTOs.RenoDXDTOs;
+using Restall.Application.Interfaces.Driven;
 using Restall.Infrastructure.Services;
 using Restall.Infrastructure.Tests.Fakes;
 using System.Net;
@@ -62,18 +65,16 @@ public class ParseServiceTests
 
         var actual = await sut.FetchRenoDXSnapshotAsync(TestContext.Current.CancellationToken);
 
-        Assert.True(actual.IsSuccess);
-        Assert.False(actual.IsPartial);
-        Assert.NotNull(actual.Value);
-        Assert.Equal("20261003", actual.Value.Version);
-        Assert.Equal(["renodx-game.addon64", "renodx-game.addon32"], actual.Value.AddonFilenames);
+        var snapshot = Assert.IsType<Success<RenoDXTagInfo>>(actual.Value).Value;
+        Assert.Equal("20261003", snapshot.Version);
+        Assert.Equal(["renodx-game.addon64", "renodx-game.addon32"], snapshot.AddonFilenames);
         Assert.Equal(new Uri("https://github.com/clshortfuse/renodx/releases/download/snapshot/renodx-game.addon64"),
-            actual.Value.GetDownloadUrl("renodx-game.addon64"));
-        Assert.Equal(["[Changes] Fix test game"], actual.Value.CommitNotes);
+            snapshot.GetDownloadUrl("renodx-game.addon64"));
+        Assert.Equal(["[Changes] Fix test game"], snapshot.CommitNotes);
     }
 
     [Fact]
-    public async Task FetchRenoDXSnapshotAsync_AddonFileListUnavailable_ReturnsPartialWithNoAddonFilenames()
+    public async Task FetchRenoDXSnapshotAsync_AddonFileListUnavailable_ReturnsSuccessWithNoAddonFilenames()
     {
         var handler = new FakeHttpMessageHandler();
         handler.RespondWith(RenoDXSnapshotPageUrl, HtmlResponse(RenoDXSnapshotPage));
@@ -82,16 +83,13 @@ public class ParseServiceTests
 
         var actual = await sut.FetchRenoDXSnapshotAsync(TestContext.Current.CancellationToken);
 
-        Assert.True(actual.IsSuccess);
-        Assert.True(actual.IsPartial);
-        Assert.Equal(WarningType.RenoDXSnapshotFileListUnavailable, actual.WarningType);
-        Assert.NotNull(actual.Value);
-        Assert.Equal("20261003", actual.Value.Version);
-        Assert.Empty(actual.Value.AddonFilenames);
+        var snapshot = Assert.IsType<Success<RenoDXTagInfo>>(actual.Value).Value;
+        Assert.Equal("20261003", snapshot.Version);
+        Assert.False(snapshot.HasAddonFileList);
     }
 
     [Fact]
-    public async Task FetchRenoDXSnapshotAsync_ReleasePageUnreachable_ReturnsError()
+    public async Task FetchRenoDXSnapshotAsync_ReleasePageUnreachable_ReturnsFailure()
     {
         var handler = new FakeHttpMessageHandler();
         handler.RespondWith(RenoDXSnapshotPageUrl, new HttpResponseMessage(HttpStatusCode.NotFound));
@@ -99,10 +97,7 @@ public class ParseServiceTests
 
         var actual = await sut.FetchRenoDXSnapshotAsync(TestContext.Current.CancellationToken);
 
-        Assert.False(actual.IsSuccess);
-        Assert.False(actual.IsPartial);
-        Assert.IsType<HttpRequestException>(actual.Exception);
-        Assert.Null(actual.Value);
+        Assert.IsType<Failure<FetchRenoDXSnapshotFailure>>(actual.Value);
     }
 
     [Fact]
@@ -150,8 +145,8 @@ public class ParseServiceTests
 
         var actual = await sut.FetchRenoDXSnapshotAsync(TestContext.Current.CancellationToken);
 
-        Assert.NotNull(actual.Value);
-        Assert.Equal(["renodx-game.addon64"], actual.Value.AddonFilenames);
+        var snapshot = Assert.IsType<Success<RenoDXTagInfo>>(actual.Value).Value;
+        Assert.Equal(["renodx-game.addon64"], snapshot.AddonFilenames);
     }
 
     [Fact]
@@ -167,8 +162,8 @@ public class ParseServiceTests
 
         var actual = await sut.FetchRenoDXSnapshotAsync(TestContext.Current.CancellationToken);
 
-        Assert.NotNull(actual.Value);
-        Assert.Equal(["renodx-some game&co.addon64"], actual.Value.AddonFilenames);
+        var snapshot = Assert.IsType<Success<RenoDXTagInfo>>(actual.Value).Value;
+        Assert.Equal(["renodx-some game&co.addon64"], snapshot.AddonFilenames);
     }
 
     [Fact]
@@ -182,8 +177,8 @@ public class ParseServiceTests
 
         var actual = await sut.FetchRenoDXSnapshotAsync(TestContext.Current.CancellationToken);
 
-        Assert.NotNull(actual.Value);
-        Assert.Equal(["renodx-game.addon64"], actual.Value.AddonFilenames);
+        var snapshot = Assert.IsType<Success<RenoDXTagInfo>>(actual.Value).Value;
+        Assert.Equal(["renodx-game.addon64"], snapshot.AddonFilenames);
     }
 
     [Fact]
@@ -197,8 +192,8 @@ public class ParseServiceTests
 
         var actual = await sut.FetchRenoDXSnapshotAsync(TestContext.Current.CancellationToken);
 
-        Assert.NotNull(actual.Value);
-        Assert.Equal(["renodx-game.addon64"], actual.Value.AddonFilenames);
+        var snapshot = Assert.IsType<Success<RenoDXTagInfo>>(actual.Value).Value;
+        Assert.Equal(["renodx-game.addon64"], snapshot.AddonFilenames);
     }
 
     [Fact]
@@ -215,8 +210,8 @@ public class ParseServiceTests
 
         var actual = await sut.FetchRenoDXSnapshotAsync(TestContext.Current.CancellationToken);
 
-        Assert.NotNull(actual.Value);
-        Assert.Equal(["renodx-game.addon64"], actual.Value.AddonFilenames);
+        var snapshot = Assert.IsType<Success<RenoDXTagInfo>>(actual.Value).Value;
+        Assert.Equal(["renodx-game.addon64"], snapshot.AddonFilenames);
     }
 
     private static FakeHttpMessageHandler CreateNightlyHandler()

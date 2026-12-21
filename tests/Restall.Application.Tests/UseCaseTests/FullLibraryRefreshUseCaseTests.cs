@@ -86,7 +86,7 @@ public class FullLibraryRefreshUseCaseTests
         ArrangeSuccessfulRefresh();
         var snapshotWithoutFileList = new RenoDXTagInfo(new DateOnly(2026, 10, 1),
             new Uri("https://restalltests.com/snapshot/"), [], []);
-        _parseService.ReturnPartialSnapshot(snapshotWithoutFileList, WarningType.RenoDXSnapshotFileListUnavailable);
+        _parseService.ReturnSnapshot(snapshotWithoutFileList);
         var sut = CreateUseCase();
 
         var actual = await sut.ExecuteAsync();

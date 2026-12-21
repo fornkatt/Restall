@@ -13,6 +13,8 @@ using System.Collections.Frozen;
 using System.Collections.Immutable;
 using System.Globalization;
 using System.Text.RegularExpressions;
+using static Restall.Application.Common.TestResult;
+using static Restall.Application.Interfaces.Driven.FetchRenoDXSnapshotFailure;
 
 namespace Restall.Infrastructure.Services;
 
@@ -68,7 +70,8 @@ internal sealed partial class ParseService : IParseService
         return [.. versions];
     }
 
-    public async Task<Result<RenoDXTagInfo>> FetchRenoDXSnapshotAsync(CancellationToken cancellationToken = default)
+    public async Task<TestResult<RenoDXTagInfo, FetchRenoDXSnapshotFailure>> FetchRenoDXSnapshotAsync(
+        CancellationToken cancellationToken = default)
     {
         const string tag = "snapshot";
         const string snapshotUrl = RenoDXTagReleasesUrl + tag;
@@ -83,12 +86,15 @@ internal sealed partial class ParseService : IParseService
         }
         catch (HttpRequestException ex)
         {
-            return Result<RenoDXTagInfo>.Error($"Could not load the RenoDX snapshot page \"{snapshotUrl}\"",
-                ErrorType.PageLoadFailure, ex);
+            LogRenoDXSnapshotPageLoadFailure(snapshotUrl, ex);
+
+            return Failure(new Unavailable());
         }
         catch (OperationCanceledException ex) when (!cancellationToken.IsCancellationRequested)
         {
-            return Result<RenoDXTagInfo>.Error($"Request to \"{snapshotUrl}\" timed out", ErrorType.NetworkTimeout, ex);
+            LogRenoDXSnapshotPageRequestTimeout(snapshotUrl, ex);
+
+            return Failure(new Unavailable());
         }
 
         var datetime = document.DocumentNode.SelectSingleNode("//relative-time")
@@ -96,27 +102,23 @@ internal sealed partial class ParseService : IParseService
 
         if (!DateTime.TryParse(datetime, CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal,
                 out var releaseTime))
-            return Result<RenoDXTagInfo>.Error($"Could not find the release date on \"{snapshotUrl}\" " +
-                                               $"— value on the page: \"{datetime}\"");
+        {
+            LogRenoDXSnapshotReleaseDateNotFound(snapshotUrl, datetime);
+
+            return Failure(new Unavailable());
+        }
 
         var date = DateOnly.FromDateTime(releaseTime);
         var commitNotes = FetchRenoDXSnapshotCommitNotes(document);
         var downloadBaseUrl = new Uri(RenoDXDownloadUrl + tag + "/");
         var addonFilenames = await FetchRenoDXAddonFilenamesAsync(tag, cancellationToken);
 
-        if (addonFilenames.Count == 0)
-            return Result<RenoDXTagInfo>.Partial(new RenoDXTagInfo(date, downloadBaseUrl,
-                    [], [.. commitNotes]),
-                "Could not fetch addon filenames for latest 'RenoDX' snapshot",
-                WarningType.RenoDXSnapshotFileListUnavailable);
-
         if (_logger.IsEnabled(LogLevel.Debug))
             LogRenoDXSnapshotCommitNotesFetchComplete(string.Join(Environment.NewLine, commitNotes));
 
         LogRenoDXSnapshotFetchSuccess(date, addonFilenames.Count);
 
-        return Result<RenoDXTagInfo>.Success(new RenoDXTagInfo(date, downloadBaseUrl,
-            addonFilenames, [.. commitNotes]));
+        return Ok(new RenoDXTagInfo(date, downloadBaseUrl, addonFilenames, [.. commitNotes]));
     }
 
     public async Task<Result<ImmutableArray<RenoDXTagInfo>>> FetchRenoDXNightlyTagsAsync(

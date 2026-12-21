@@ -11,7 +11,22 @@ public interface IParseService
 {
     Task<ImmutableArray<string>> FetchReShadeVersionsAsync();
 
-    Task<Result<RenoDXTagInfo>> FetchRenoDXSnapshotAsync(CancellationToken cancellationToken = default);
+    /// <summary>
+    /// Fetches the latest RenoDX snapshot release.
+    /// <br/>
+    /// A snapshot without an addon file list counts as a success, see: <see cref="RenoDXTagInfo.HasAddonFileList"/>.
+    /// </summary>
+    Task<TestResult<RenoDXTagInfo, FetchRenoDXSnapshotFailure>> FetchRenoDXSnapshotAsync(
+        CancellationToken cancellationToken = default);
+
     Task<Result<ImmutableArray<RenoDXTagInfo>>> FetchRenoDXNightlyTagsAsync(
         CancellationToken cancellationToken = default);
+}
+
+public readonly union FetchRenoDXSnapshotFailure(
+    FetchRenoDXSnapshotFailure.Unavailable)
+{
+    public sealed record Unavailable;
+
+    public static Failure<FetchRenoDXSnapshotFailure> Failure(FetchRenoDXSnapshotFailure reason) => new(reason);
 }

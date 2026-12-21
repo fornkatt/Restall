@@ -2,27 +2,25 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 using Restall.Application.Common;
-using Restall.Application.Common.Enums;
 using Restall.Application.DTOs.RenoDXDTOs;
 using Restall.Application.Interfaces.Driven;
 using System.Collections.Immutable;
+using static Restall.Application.Common.TestResult;
 
 namespace Restall.Application.Tests.Fakes;
 
 public sealed class FakeParseService : IParseService
 {
     private ImmutableArray<string>? _reShadeVersions;
-    private Result<RenoDXTagInfo>? _snapshot;
+    private TestResult<RenoDXTagInfo, FetchRenoDXSnapshotFailure>? _snapshot;
     private Result<ImmutableArray<RenoDXTagInfo>>? _nightlies;
 
     public void ReturnReShadeVersions(ImmutableArray<string> reShadeVersions) => _reShadeVersions = reShadeVersions;
 
-    public void ReturnSnapshot(RenoDXTagInfo snapshot) => _snapshot = Result<RenoDXTagInfo>.Success(snapshot);
+    public void ReturnSnapshot(RenoDXTagInfo snapshot) => _snapshot = Ok(snapshot);
 
-    public void ReturnPartialSnapshot(RenoDXTagInfo snapshot, WarningType warningType) =>
-        _snapshot = Result<RenoDXTagInfo>.Partial(snapshot, warningType: warningType);
-
-    public void ReturnSnapshotFailure() => _snapshot = Result<RenoDXTagInfo>.Error("Fake Snapshot failure");
+    public void ReturnSnapshotFailure() =>
+        _snapshot = FetchRenoDXSnapshotFailure.Failure(new FetchRenoDXSnapshotFailure.Unavailable());
 
     public void ReturnNightlies(ImmutableArray<RenoDXTagInfo> nightlies) =>
         _nightlies = Result<ImmutableArray<RenoDXTagInfo>>.Success(nightlies);
@@ -30,7 +28,8 @@ public sealed class FakeParseService : IParseService
     public Task<ImmutableArray<string>> FetchReShadeVersionsAsync() =>
         Task.FromResult(_reShadeVersions ?? throw new InvalidOperationException("No fake ReShade versions are set up"));
 
-    public Task<Result<RenoDXTagInfo>> FetchRenoDXSnapshotAsync(CancellationToken cancellationToken = default) =>
+    public Task<TestResult<RenoDXTagInfo, FetchRenoDXSnapshotFailure>> FetchRenoDXSnapshotAsync(
+        CancellationToken cancellationToken = default) =>
         Task.FromResult(_snapshot ?? throw new InvalidOperationException("No fake snapshot is set up"));
 
     public Task<Result<ImmutableArray<RenoDXTagInfo>>> FetchRenoDXNightlyTagsAsync(

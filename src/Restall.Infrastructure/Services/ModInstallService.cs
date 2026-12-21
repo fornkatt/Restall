@@ -6,7 +6,6 @@ using Restall.Application.Common.Enums;
 using Restall.Application.Interfaces.Driven;
 using Restall.Domain.Entities;
 using System.Diagnostics;
-using static Restall.Application.Interfaces.Driven.DeleteFileFailure;
 
 namespace Restall.Infrastructure.Services;
 
@@ -72,9 +71,10 @@ internal sealed class ModInstallService : IModInstallService
 
     private static ErrorType GetErrorType(DeleteFileFailure failure) => failure switch
     {
-        FileNotFound => ErrorType.FileNotFound,
-        PermissionDenied => ErrorType.PermissionDenied,
-        FileSystemError => ErrorType.FileSystemError,
-        OriginalFilenameMismatch => throw new UnreachableException("No original filename is verified for ReShade")
+        DeleteFileFailure.FileNotFound => ErrorType.FileNotFound,
+        DeleteFileFailure.PermissionDenied => ErrorType.PermissionDenied,
+        DeleteFileFailure.FileSystemError => ErrorType.FileSystemError,
+        DeleteFileFailure.OriginalFilenameMismatch =>
+            throw new UnreachableException("No original filename is verified for ReShade")
     };
 }

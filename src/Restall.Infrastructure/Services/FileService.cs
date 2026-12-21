@@ -4,6 +4,7 @@
 using Restall.Application.Common;
 using Restall.Application.Interfaces.Driven;
 using Restall.Infrastructure.Helpers;
+using static Restall.Application.Common.TestResult;
 using static Restall.Application.Interfaces.Driven.DeleteFileFailure;
 
 namespace Restall.Infrastructure.Services;
@@ -30,7 +31,7 @@ internal sealed class FileService : IFileService
 
             File.Delete(path);
 
-            return new Success();
+            return Ok();
         }
         catch (UnauthorizedAccessException ex)
         {

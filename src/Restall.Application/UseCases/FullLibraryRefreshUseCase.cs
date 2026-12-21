@@ -161,18 +161,22 @@ public sealed partial class FullLibraryRefreshUseCase : IFullLibraryRefreshUseCa
                 (lastLoadedMods, ModsFetchOutcome.Unavailable)
         };
 
-    private string? ApplyFetchedRenoDXSnapshot(Result<RenoDXTagInfo> snapshotResult)
+    private string? ApplyFetchedRenoDXSnapshot(TestResult<RenoDXTagInfo, FetchRenoDXSnapshotFailure> snapshotResult)
     {
-        if (!snapshotResult.IsSuccess)
-        {
-            LogRenoDXSnapshotFetchFailure(snapshotResult.Message, snapshotResult.Exception);
-            return GetRefreshFailureMessage("the RenoDX Snapshot release");
-        }
+        if (snapshotResult.IsFailure(out var failure, out var snapshot))
+            return GetSnapshotFailureMessage(failure);
 
-        _renoDXCatalog.LoadSnapshot(snapshotResult.Value!);
+        _renoDXCatalog.LoadSnapshot(snapshot);
 
-        return snapshotResult.IsPartial ? GetWarningMessage(snapshotResult.WarningType) : null;
+        return snapshot.HasAddonFileList
+            ? null
+            : GetWarningMessage(WarningType.RenoDXSnapshotFileListUnavailable);
     }
+
+    private static string GetSnapshotFailureMessage(FetchRenoDXSnapshotFailure failure) => failure switch
+    {
+        FetchRenoDXSnapshotFailure.Unavailable => GetRefreshFailureMessage("the RenoDX Snapshot release")
+    };
 
     private string? ApplyFetchedRenoDXNightlies(Result<ImmutableArray<RenoDXTagInfo>> nightliesResult)
     {
