@@ -7,5 +7,6 @@ internal enum ExecutableFormat
 {
     Unknown,
     Windows,
-    Linux
+    Linux,
+    ShellScript
 }

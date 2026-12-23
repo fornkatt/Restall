@@ -51,4 +51,18 @@ public class ExecutableFormatReaderTests : IDisposable
         // Assert
         Assert.Equal(ExecutableFormat.Unknown, actual);
     }
+
+    [Fact]
+    public void Read_ShellScript_ReturnShellScript()
+    {
+        // Arrange
+        var path = Path.Combine(_root, "start.sh");
+        File.WriteAllBytes(path, "#!/bin/sh\n"u8.ToArray());
+
+        // Act
+        var actual = ExecutableFormatReader.Read(path);
+
+        // Assert
+        Assert.Equal(ExecutableFormat.ShellScript, actual);
+    }
 }

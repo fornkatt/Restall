@@ -175,7 +175,7 @@ internal sealed partial class SteamScanner : IGameScanner
                 continue;
             }
 
-            if (appInfo is not null && IsNativeBuild(rootPath, appInfo.UsableLaunchOptions))
+            if (appInfo is not null && SteamNativeBuildFilter.IsNativeBuild(rootPath, appInfo.UsableLaunchOptions))
                 continue;
 
             games.AddRange(GameExpander.ExpandCollection(
@@ -232,24 +232,7 @@ internal sealed partial class SteamScanner : IGameScanner
     private static string GetAppId(string acf) =>
         Path.GetFileNameWithoutExtension(acf).Replace(AppManifestPrefix, "");
 
-    private static uint ParseAppId(string appId) => uint.TryParse(appId, out var id) ? id : 0;
-
-    private static bool IsNativeBuild(string rootPath, ImmutableArray<SteamLaunchOption> launchOptions)
-    {
-        var foundLinuxBuild = false;
-        foreach (var option in launchOptions)
-        {
-            if (option.OwnsDlc) continue;
-            var path = Path.Combine(rootPath, option.Executable.Replace('\\', '/'));
-
-            var format = ExecutableFormatReader.Read(path);
-
-            if (format is ExecutableFormat.Windows)
-                return false;
-            if (format is ExecutableFormat.Linux)
-                foundLinuxBuild = true;
-        }
-
-        return foundLinuxBuild;
-    }
+    private static uint ParseAppId(string appId) => uint.TryParse(appId, out var id)
+        ? id
+        : 0;
 }
