@@ -22,6 +22,13 @@ namespace Restall.Infrastructure.Helpers;
 /// </summary>
 internal static class FileSystemHelper
 {
+    private static readonly EnumerationOptions s_anyCasing = new()
+    {
+        MatchCasing = MatchCasing.CaseInsensitive,
+        IgnoreInaccessible = false,
+        AttributesToSkip = 0,
+    };
+
     internal static Result<byte[]> ReadFirstBytes(string path, int count)
     {
         try
@@ -123,7 +130,7 @@ internal static class FileSystemHelper
     {
         try
         {
-            return Result<string[]>.Success(Directory.GetFiles(directory, searchPattern));
+            return Result<string[]>.Success(Directory.GetFiles(directory, searchPattern,s_anyCasing));
         }
         catch (DirectoryNotFoundException ex)
         {
