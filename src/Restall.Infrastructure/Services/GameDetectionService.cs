@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Johan Lager & Kristofer Sell & Filip Klaic
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-using Microsoft.Extensions.Logging;
+
 using Restall.Application.DTOs;
 using Restall.Application.Interfaces.Driven;
 using Restall.Domain.Entities;
@@ -21,19 +21,18 @@ internal sealed partial class GameDetectionService : IGameDetectionService
 {
     private readonly IEnumerable<IPlatformScannerService> _platformScannerService;
     private readonly IEngineDetectionService _engineDetectionService;
-    private readonly ILogger<GameDetectionService> _logger;
+
 
     private static readonly ParallelOptions s_engineParallelOptions = new() { MaxDegreeOfParallelism = 2 };
 
     public GameDetectionService(
         IEnumerable<IPlatformScannerService> platformScannerService,
-        IEngineDetectionService engineDetectionService,
-        ILogger<GameDetectionService> logger
+        IEngineDetectionService engineDetectionService
     )
     {
         _engineDetectionService = engineDetectionService;
         _platformScannerService = platformScannerService;
-        _logger = logger;
+
     }
 
     public async Task<GameScanResultDto> FindGamesAsync(IProgress<GameScanProgressReportDto>? progress = null)
@@ -54,8 +53,6 @@ internal sealed partial class GameDetectionService : IGameDetectionService
 
                 if (result.Message is not null)
                     allErrors.Add(result.Message);
-
-                LogScannerComplete(result.Platform.ToString(), result.Games.Count);
 
                 progress?.Report(new GameScanProgressReportDto(
                     CompletedPlatform: result.Platform.ToString(),
@@ -92,25 +89,25 @@ internal sealed partial class GameDetectionService : IGameDetectionService
                             return;
                         }
 
-                        if (game.PlatformName == Game.Platform.Xbox)
-                        {
-                            var (_, engine) = _engineDetectionService.DetectExecutablePathAndEngine(searchRoot,
-                                game.PlatformName);
-                            game.EngineName = engine;
-                            engineCache[rootKey] = (game.ExecutablePath, engine);
-                            return;
-                        }
-
-                        var (executablePath, detectedEngine) =
-                            _engineDetectionService.DetectExecutablePathAndEngine(searchRoot, game.PlatformName);
-
-                        game.ExecutablePath = executablePath;
-                        game.EngineName = detectedEngine;
-                        engineCache[rootKey] = (executablePath, detectedEngine);
+                        // if (game.PlatformName == Game.Platform.Xbox)
+                        // {
+                        //     var (_, engine) = _engineDetectionService.DetectExecutablePathAndEngine(searchRoot,
+                        //         game.PlatformName);
+                        //     game.EngineName = engine;
+                        //     engineCache[rootKey] = (game.ExecutablePath, engine);
+                        //     return;
+                        // }
+                        //
+                        // var (executablePath, detectedEngine) =
+                        //     _engineDetectionService.DetectExecutablePathAndEngine(searchRoot, game.PlatformName);
+                        //
+                        // game.ExecutablePath = executablePath;
+                        // game.EngineName = detectedEngine;
+                        // engineCache[rootKey] = (executablePath, detectedEngine);
                     }
                     catch (Exception ex)
                     {
-                        LogExecutablePathDetectionFailure(game.Name ?? "Unknown", game.InstallFolder, ex);
+
                     }
                 });
             });
@@ -128,7 +125,7 @@ internal sealed partial class GameDetectionService : IGameDetectionService
         }
         catch (Exception ex)
         {
-            LogLibrariesScanFailure(ex);
+
             return new GameScanResultDto(
                 Platform: Game.Platform.Unknown,
                 Games: [],

@@ -22,6 +22,34 @@ namespace Restall.Infrastructure.Helpers;
 /// </summary>
 internal static class FileSystemHelper
 {
+    internal static Result<byte[]> ReadFirstBytes(string path, int count)
+    {
+        try
+        {
+            using var stream = new FileStream(path, FileMode.Open, FileAccess.Read,
+                FileShare.ReadWrite | FileShare.Delete);
+            var buffer = new byte[count];
+            var read = stream.ReadAtLeast(buffer, count, throwOnEndOfStream: false);
+            return Result<byte[]>.Success(buffer[..read]);
+        }
+        catch (FileNotFoundException ex)
+        {
+            return Result<byte[]>.Error($"\"{path}\" not found", ErrorType.FileNotFound, ex);
+        }
+        catch (DirectoryNotFoundException ex)
+        {
+            return Result<byte[]>.Error($"\"{path}\" not found", ErrorType.FileNotFound, ex);
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            return Result<byte[]>.Error($"No permission to read \"{path}\"", ErrorType.PermissionDenied, ex);
+        }
+        catch (IOException ex)
+        {
+            return Result<byte[]>.Error($"Failed to read \"{path}\"", ErrorType.FileSystemError, ex);
+        }
+    }
+
     internal static Result<Stream> OpenRead(string path)
     {
         try

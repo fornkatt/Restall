@@ -13,6 +13,7 @@ using Restall.Infrastructure.DTOs.Scanners;
 using Restall.Infrastructure.Helpers;
 using Restall.Infrastructure.Interfaces;
 using Restall.Infrastructure.Scanners.Common;
+using Restall.Infrastructure.Scanners.Common.Enums;
 using Restall.Infrastructure.Scanners.Parsers;
 using System.Collections.Immutable;
 using System.Text.RegularExpressions;
@@ -28,6 +29,8 @@ internal sealed partial class SteamScanner : IGameScanner
     private const string AppManifestSearchPattern = "appmanifest_*.acf";
     private const string AppCacheFolderName = "appcache";
     private const string AppInfoFolderName = "appinfo";
+
+
 
     private readonly ILogger<SteamScanner> _logger;
     private readonly HostFolders _hostFolders;
@@ -172,6 +175,9 @@ internal sealed partial class SteamScanner : IGameScanner
                 continue;
             }
 
+            if (appInfo is not null && IsNativeBuild(rootPath, appInfo.UsableLaunchOptions))
+                continue;
+
             games.AddRange(GameExpander.ExpandCollection(
                 new ScannedGame(name, rootPath, Platform, appId)));
         }
@@ -221,10 +227,29 @@ internal sealed partial class SteamScanner : IGameScanner
                 appInfos[appId] = appInfo;
         }
         return appInfos;
-
     }
+
     private static string GetAppId(string acf) =>
         Path.GetFileNameWithoutExtension(acf).Replace(AppManifestPrefix, "");
 
     private static uint ParseAppId(string appId) => uint.TryParse(appId, out var id) ? id : 0;
+
+    private static bool IsNativeBuild(string rootPath, ImmutableArray<SteamLaunchOption> launchOptions)
+    {
+        var foundLinuxBuild = false;
+        foreach (var option in launchOptions)
+        {
+            if (option.OwnsDlc) continue;
+            var path = Path.Combine(rootPath, option.Executable.Replace('\\', '/'));
+
+            var format = ExecutableFormatReader.Read(path);
+
+            if (format is ExecutableFormat.Windows)
+                return false;
+            if (format is ExecutableFormat.Linux)
+                foundLinuxBuild = true;
+        }
+
+        return foundLinuxBuild;
+    }
 }
