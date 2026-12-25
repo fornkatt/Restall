@@ -7,15 +7,17 @@ namespace Restall.Application.Common;
 
 public sealed record Success;
 
-public sealed record Success<TValue>(TValue Value);
+public sealed record Success<TValue>(TValue Value) where TValue : notnull;
 
-public sealed record Partial<TValue>(TValue Value);
+public sealed record Partial<TValue>(TValue Value) where TValue : notnull;
 
-public sealed record Failure<TFailure>(TFailure Reason);
+public sealed record Failure<TFailure>(TFailure Reason) where TFailure : notnull;
 
-public readonly union TestResult<TFailure>(Success, Failure<TFailure>);
+public readonly union TestResult<TFailure>(Success, Failure<TFailure>) where TFailure : notnull;
 
-public readonly union TestPartialResult<TValue, TFailure>(Success<TValue>, Partial<TValue>, Failure<TFailure>);
+public readonly union TestPartialResult<TValue, TFailure>(Success<TValue>, Partial<TValue>, Failure<TFailure>)
+    where TValue : notnull
+    where TFailure : notnull;
 
 public readonly union TestResult<TValue, TFailure>(Success<TValue>, Failure<TFailure>)
     where TValue : notnull
@@ -49,7 +51,7 @@ public static class TestResult
 
     public static Success Ok() => s_success;
 
-    public static Success<TValue> Ok<TValue>(TValue value) => new(value);
+    public static Success<TValue> Ok<TValue>(TValue value) where TValue : notnull => new(value);
 
-    public static Partial<TValue> Partial<TValue>(TValue value) => new(value);
+    public static Partial<TValue> Partial<TValue>(TValue value) where TValue : notnull => new(value);
 }

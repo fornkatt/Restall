@@ -50,7 +50,7 @@ public sealed class UninstallRenoDXUseCase : IUninstallRenoDXUseCase
             return new RenoDXUninstallResponse(false, GetFailureMessage(failure, gameName));
         }
 
-        var wasAlreadyRemoved = deleteResult is not Success;
+        var wasAlreadyRemoved = deleteResult is Failure<DeleteFileFailure>(DeleteFileFailure.FileNotFound);
 
         game.RenoDX = null;
 

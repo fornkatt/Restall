@@ -96,7 +96,7 @@ public class RenoDXModSourceServiceTests
 
         var result = await sut.FetchGameModsAsync(TestContext.Current.CancellationToken);
 
-        Assert.IsType<Failure<FetchRenoDXModsFailure>>(result.Value);
+        Assert.True(result is Failure<FetchRenoDXModsFailure>(FetchRenoDXModsFailure.Unavailable));
     }
 
     [Fact]
@@ -108,7 +108,7 @@ public class RenoDXModSourceServiceTests
 
         var result = await sut.FetchGameModsAsync(TestContext.Current.CancellationToken);
 
-        Assert.IsType<Failure<FetchRenoDXModsFailure>>(result.Value);
+        Assert.True(result is Failure<FetchRenoDXModsFailure>(FetchRenoDXModsFailure.Unavailable));
     }
 
     [Fact]

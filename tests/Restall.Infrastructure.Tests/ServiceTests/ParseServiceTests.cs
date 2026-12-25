@@ -97,7 +97,7 @@ public class ParseServiceTests
 
         var actual = await sut.FetchRenoDXSnapshotAsync(TestContext.Current.CancellationToken);
 
-        Assert.IsType<Failure<FetchRenoDXSnapshotFailure>>(actual.Value);
+        Assert.True(actual is Failure<FetchRenoDXSnapshotFailure>(FetchRenoDXSnapshotFailure.Unavailable));
     }
 
     [Fact]

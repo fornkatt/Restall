@@ -71,6 +71,8 @@ dotnet_diagnostic.IDE0073.severity = warning
 dotnet_diagnostic.IDE0005.severity = warning
 # noinspection EditorConfigKeyCorrectness
 dotnet_diagnostic.CS8509.severity = error
+# noinspection EditorConfigKeyCorrectness
+dotnet_diagnostic.CS8846.severity = error
 
 resharper_convert_type_check_pattern_to_null_check_highlighting = hint
 
