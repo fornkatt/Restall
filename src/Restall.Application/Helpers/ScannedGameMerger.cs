@@ -12,7 +12,7 @@ public static class ScannedGameMerger
     [
         ..games
             .GroupBy(g => g.InstallFolder, StringComparer.OrdinalIgnoreCase)
-            .SelectMany(s => s.GroupBy(g => g.ExecutableHint,
+            .SelectMany(s => s.GroupBy(g => g.ExecutableFolderHint,
                 StringComparer.OrdinalIgnoreCase))
             .Select(g => g.OrderByDescending(x => x.PlatformId != null).First())
     ];

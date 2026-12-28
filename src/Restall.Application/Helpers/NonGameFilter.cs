@@ -10,7 +10,6 @@ public static class NonGameFilter
         "Proton",
         "Steam Linux Runtime",
         "Steamworks Common Redistributables",
-        "Exodus SDK",
         "DotNET",
         "__Installer",
         "_CommonRedist",
@@ -25,7 +24,8 @@ public static class NonGameFilter
         "Demo",
         "Beta",
         "Playtest",
-        "Dedicated Server"
+        "Dedicated Server",
+        "SDK"
     ];
 
     public static bool NonGame(string name) =>

@@ -130,7 +130,7 @@ internal static class FileSystemHelper
     {
         try
         {
-            return Result<string[]>.Success(Directory.GetFiles(directory, searchPattern,s_anyCasing));
+            return Result<string[]>.Success(Directory.GetFiles(directory, searchPattern, s_anyCasing));
         }
         catch (DirectoryNotFoundException ex)
         {

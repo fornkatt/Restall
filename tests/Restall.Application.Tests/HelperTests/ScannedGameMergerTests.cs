@@ -78,5 +78,4 @@ public class ScannedGameMergerTests
     private static ScannedGame CreateGame(string installFolder, string? platformId = null,
         string? executableHint = null, string name = "Game") =>
         new(name, installFolder, Game.Platform.Unknown, platformId, executableHint);
-
 }

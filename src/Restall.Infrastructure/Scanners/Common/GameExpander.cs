@@ -19,7 +19,7 @@ internal static class GameExpander
         return collection.Parts.Select(part => game with
         {
             Name = $"{game.Name} - {part.DisplaySuffix}",
-            ExecutableHint = collection.BuildExecutablePath(game.InstallFolder, part)
+            ExecutableFolderHint = collection.BuildExecutablePath(game.InstallFolder, part)
         });
     }
 }

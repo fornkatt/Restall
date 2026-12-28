@@ -10,5 +10,6 @@ public sealed record ScannedGame(
     string InstallFolder,
     Game.Platform Platform,
     string? PlatformId,
-    string? ExecutableHint = null);
-
+    string? ExecutableFolderHint = null,
+    string? LaunchExecutableHint = null,
+    string? KnownExecutableFolder = null);

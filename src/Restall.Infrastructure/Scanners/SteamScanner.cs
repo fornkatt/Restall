@@ -13,7 +13,6 @@ using Restall.Infrastructure.DTOs.Scanners;
 using Restall.Infrastructure.Helpers;
 using Restall.Infrastructure.Interfaces;
 using Restall.Infrastructure.Scanners.Common;
-using Restall.Infrastructure.Scanners.Common.Enums;
 using Restall.Infrastructure.Scanners.Parsers;
 using System.Collections.Immutable;
 using System.Text.RegularExpressions;
@@ -178,8 +177,12 @@ internal sealed partial class SteamScanner : IGameScanner
             if (appInfo is not null && SteamNativeBuildFilter.IsNativeBuild(rootPath, appInfo.UsableLaunchOptions))
                 continue;
 
+            var launchExecutableHint = appInfo is null
+                ? null
+                : SteamLaunchOptionResolver.ResolveLaunchExecutable(rootPath, appInfo.UsableLaunchOptions);
+
             games.AddRange(GameExpander.ExpandCollection(
-                new ScannedGame(name, rootPath, Platform, appId)));
+                new ScannedGame(name, rootPath, Platform, appId, LaunchExecutableHint: launchExecutableHint)));
         }
 
         if (skippedCount > 0)

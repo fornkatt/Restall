@@ -2,22 +2,36 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 using Microsoft.Extensions.Logging;
+using Restall.Application.Common;
+using Restall.Application.Common.Enums;
 using Restall.Application.DTOs.GameScanDTOs;
 using Restall.Application.Helpers;
 using Restall.Application.Interfaces.Driven;
 using Restall.Domain.Entities;
 using Restall.Infrastructure.Helpers;
+using System.Collections.Frozen;
 
 namespace Restall.Infrastructure.Services;
 
-// TODO: surface Result/Result<T> in applicable methods. Use ErrorType, log at call-site if appropriate
-// TODO: LOOK INTO CHANGING UNITY ENGINE DETECTION
 // TODO(logging-refactor): just swap the logging implementations
-// TODO: Get rid of MaxDegreeOfParallelism with measuring and caching the exe,
-// TODO: engine and bitness per installfolder
 // TODO: Create local DB to check only new or changed games get inspected.
 internal sealed partial class EngineDetectionService : IEngineDetectionService
 {
+    private static readonly string[] s_unityDataMarkers =
+        ["globalgamemanagers", "mainData", "data.unity3d"];
+
+    private static readonly FrozenSet<string> s_uePlatformFolderNames =
+        new[] { "Win64", "Win32", "WinGDK" }.ToFrozenSet(StringComparer.OrdinalIgnoreCase);
+
+    private const int MaxUnitySearchDepth = 2;
+    private const int MaxExeSearchDepth = 4;
+    private const int MaxUEBinariesSearchDepth = 5;
+
+    private const string ShippingExeSearchPattern = "*Shipping*.exe";
+    private const string ExeSearchPattern = "*.exe";
+    private const string EngineFolder = "Engine";
+    private const string BinariesFolder = "Binaries";
+
     private readonly ILogger<EngineDetectionService> _logger;
 
     public EngineDetectionService(
@@ -26,179 +40,223 @@ internal sealed partial class EngineDetectionService : IEngineDetectionService
         _logger = logger;
     }
 
-    private (string? executablePath, Game.Engine engine) DetectExecutablePathAndEngine(string rootPath,
-        Game.Platform platform)
+    public Result<GameExecutableInfo> Inspect(ScannedGame scannedGame)
     {
-        var uePath = FindUEBinariesFolder(rootPath);
-        var unityPlayer = FindFileShallow(rootPath, "UnityPlayer.dll", maxDepth: 2);
+        var searchRoot = scannedGame.ExecutableFolderHint ?? scannedGame.InstallFolder;
 
-        Game.Engine engine =
-            uePath is not null ? Game.Engine.Unreal :
-            unityPlayer is not null ? Game.Engine.Unity :
-            Game.Engine.Unknown;
+        var ueResult = FindUEBinariesFolder(searchRoot);
+        if (!ueResult.IsSuccess && ueResult.ErrorType is not ErrorType.DirectoryNotFound)
+            return Result<GameExecutableInfo>.Error(ueResult.Message, ueResult.ErrorType, ueResult.Exception);
 
-        if (platform == Game.Platform.Xbox) return (rootPath, engine);
+        var unityResult = FindUnityExeFolder(searchRoot, MaxUnitySearchDepth);
+        if (!unityResult.IsSuccess &&
+            unityResult.ErrorType is not (ErrorType.FileNotFound or ErrorType.DirectoryNotFound))
+            return Result<GameExecutableInfo>.Error(unityResult.Message, unityResult.ErrorType, unityResult.Exception);
 
-        if (uePath is not null) return (uePath, Game.Engine.Unreal);
-        return unityPlayer is not null
-            ? (Path.GetDirectoryName(unityPlayer), Game.Engine.Unity)
-            : (FindShallowExeFolder(rootPath), Game.Engine.Unknown);
-    }
+        var engine = ueResult.IsSuccess ? Game.Engine.Unreal
+            : unityResult.IsSuccess ? Game.Engine.Unity
+            : Game.Engine.Unknown;
 
-    public Game? Inspect(ScannedGame scannedGame)
-    {
-        var searchRoot = scannedGame.ExecutableHint ?? scannedGame.InstallFolder;
-        var (executablePath, engine) = DetectExecutablePathAndEngine(searchRoot, scannedGame.Platform);
+        if (scannedGame.KnownExecutableFolder is not null)
+            return Result<GameExecutableInfo>.Success(new GameExecutableInfo(scannedGame.KnownExecutableFolder,
+                engine));
 
-        if (executablePath is null)
-            return null;
+        if (ueResult.IsSuccess)
+            return Result<GameExecutableInfo>.Success(new GameExecutableInfo(ueResult.Value!, engine));
 
-        return new Game
-        {
-            Name = scannedGame.Name,
-            InstallFolder = scannedGame.InstallFolder,
-            ExecutablePath = executablePath,
-            EngineName = engine,
-            PlatformName = scannedGame.Platform,
-            PlatformId = scannedGame.PlatformId
-        };
+        if (unityResult.IsSuccess)
+            return Result<GameExecutableInfo>.Success(new GameExecutableInfo(unityResult.Value!, engine));
 
+
+        var exeFolderResult = FindExeFolder(searchRoot);
+        if (!exeFolderResult.IsSuccess)
+            return Result<GameExecutableInfo>.Error(exeFolderResult.Message, exeFolderResult.ErrorType,
+                exeFolderResult.Exception);
+
+        return Result<GameExecutableInfo>.Success(new GameExecutableInfo(exeFolderResult.Value!, engine));
     }
 
 
-    private string? FindUEBinariesFolder(string? root)
+    private static Result<string> FindUEBinariesFolder(string root)
     {
-        if (string.IsNullOrEmpty(root)) return null;
-        var candidates = new List<string>();
-        CollectUEBinaries(root, 0, candidates);
+        var rootSubFoldersResult = FileSystemHelper.GetDirectories(root);
+        if (!rootSubFoldersResult.IsSuccess)
+            return Result<string>.Error(rootSubFoldersResult.Message, rootSubFoldersResult.ErrorType,
+                rootSubFoldersResult.Exception);
 
-        if (candidates.Count == 0) return null;
+        List<string> candidates = [];
+        CollectUEBinaries(rootSubFoldersResult.Value!, 0, candidates);
 
-        var withShipping = candidates.FirstOrDefault(c =>
-            Directory.GetFiles(c, "*Shipping.exe").Length > 0 ||
-            Directory.GetFiles(c, "*.exe").Any(f =>
-                Path.GetFileName(f).Contains("Shipping", StringComparison.OrdinalIgnoreCase)));
+        if (candidates.Count == 0)
+            return Result<string>.Error($"No Unreal Binaries folder found under \"{root}\"",
+                ErrorType.DirectoryNotFound);
 
-        return withShipping ?? candidates[0];
+        foreach (var candidate in candidates)
+        {
+            var shippingExeResult = FileSystemHelper.GetFiles(candidate, ShippingExeSearchPattern);
+            if (!shippingExeResult.IsSuccess)
+                continue;
+
+            if (shippingExeResult.Value!.Length > 0)
+                return Result<string>.Success(candidate);
+        }
+
+        return Result<string>.Success(candidates[0]);
     }
 
-    private void CollectUEBinaries(string dir, int depth, List<string> results)
+    private static void CollectUEBinaries(string[] subFolders, int depth, List<string> results)
     {
-        if (depth > 5 || string.IsNullOrEmpty(dir))
-        {
-            LogUEBinariesScanMaxDepthHit(dir);
-            return;
-        }
-
-        try
-        {
-            foreach (var sub in Directory.GetDirectories(dir))
-            {
-                var name = Path.GetFileName(sub);
-
-                if (name.Equals("Engine", StringComparison.OrdinalIgnoreCase)) continue;
-
-                if (name.Equals("Binaries", StringComparison.OrdinalIgnoreCase))
-                {
-                    foreach (var binSub in Directory.GetDirectories(sub))
-                    {
-                        var binName = Path.GetFileName(binSub);
-
-                        var targetFolder = binName.Equals("Win64", StringComparison.OrdinalIgnoreCase)
-                                           || binName.Equals("Win32", StringComparison.OrdinalIgnoreCase)
-                                           || binName.Equals("WinGDK", StringComparison.OrdinalIgnoreCase);
-                        if (targetFolder && Directory.GetFiles(binSub, "*.exe").Length > 0)
-                            results.Add(binSub);
-                    }
-
-                    continue;
-                }
-
-                CollectUEBinaries(sub, depth + 1, results);
-            }
-        }
-        //TODO: RETURNS THE RESULTS IN THE FUTURE AND CATCH GENERAL EXCEPTIONS IN FACADES AND USECASES
-        catch (Exception ex)
-        {
-            LogUEBinariesCollectionFailure(dir, ex);
-        }
-    }
-
-    private string? FindFileShallow(string folder, string pattern, int maxDepth)
-    {
-        if (maxDepth < 0 || !Directory.Exists(folder)) return null;
-        try
-        {
-            var match = Directory.GetFiles(folder, pattern);
-            if (match.Length > 0) return match[0];
-            if (maxDepth > 0)
-                foreach (var sub in Directory.GetDirectories(folder))
-                {
-                    if (NonGameFilter.NonGame(Path.GetFileName(sub)))
-                        continue;
-
-                    var filePath = FindFileShallow(sub, pattern, maxDepth - 1);
-                    if (filePath is not null)
-                        return filePath;
-                }
-        }
-        catch (Exception ex)
-        {
-            LogShallowFileScanFailure(folder, ex);
-        }
-
-        return null;
-    }
-
-    private string? FindShallowExeFolder(string root)
-    {
-        var subFolders = GameScanHelper.GetPreferredExeSubFolders();
-
         foreach (var sub in subFolders)
         {
-            var preferredFolders = Path.Combine(root, sub);
-            if (Directory.Exists(preferredFolders) &&
-                Directory.GetFiles(preferredFolders, "*.exe").Length > 0)
-            {
-                return preferredFolders;
-            }
-        }
+            var name = Path.GetFileName(sub);
+            if (name.Equals(EngineFolder, StringComparison.OrdinalIgnoreCase))
+                continue;
 
-
-        var queue = new Queue<(string path, int depth)>();
-        queue.Enqueue((root, 0));
-        while (queue.Count > 0)
-        {
-            var (dir, depth) = queue.Dequeue();
-            if (depth > 4)
+            if (name.Equals(BinariesFolder, StringComparison.OrdinalIgnoreCase))
             {
-                LogExecutableFolderNotFound(root);
+                CollectUEPlatformFolders(sub, results);
                 continue;
             }
 
-            try
-            {
-                if (Directory.GetFiles(dir, "*.exe")
-                    .Any(f => !GameExecutableFilter.NonGameExecutable(Path.GetFileNameWithoutExtension(f))))
-                {
-                    if (depth > 0)
-                        LogExecutableViaBFSFound(depth, dir);
-                    return dir;
-                }
+            if (depth == MaxUEBinariesSearchDepth)
+                continue;
 
-                foreach (var sub in Directory.GetDirectories(dir))
-                {
-                    var folderName = Path.GetFileName(sub);
-                    if (!NonGameFilter.NonGame(folderName))
-                        queue.Enqueue((sub, depth + 1));
-                }
-            }
-            catch (Exception ex)
+            var subFoldersResult = FileSystemHelper.GetDirectories(sub);
+            if (!subFoldersResult.IsSuccess)
+                continue;
+
+            CollectUEBinaries(subFoldersResult.Value!, depth + 1, results);
+        }
+    }
+
+    private static Result<string> FindUnityExeFolder(string folder, int maxDepth)
+    {
+        var exesResult = GetGameExecutables(folder);
+        if (!exesResult.IsSuccess)
+            return Result<string>.Error(exesResult.Message, exesResult.ErrorType, exesResult.Exception);
+        if (exesResult.Value!.Any(IsUnityExecutable))
+            return Result<string>.Success(folder);
+
+        if (maxDepth == 0)
+            return Result<string>.Error($"No Unity executable found under \"{folder}\"", ErrorType.FileNotFound);
+
+        var subFoldersResult = FileSystemHelper.GetDirectories(folder);
+        if (!subFoldersResult.IsSuccess)
+            return Result<string>.Error(subFoldersResult.Message, subFoldersResult.ErrorType,
+                subFoldersResult.Exception);
+
+        foreach (var sub in subFoldersResult.Value!)
+        {
+            if (NonGameFilter.NonGame(Path.GetFileName(sub)))
+                continue;
+
+            var unityResult = FindUnityExeFolder(sub, maxDepth - 1);
+            if (unityResult.IsSuccess)
+                return unityResult;
+        }
+
+        return Result<string>.Error($"No Unity executable found under \"{folder}\"", ErrorType.FileNotFound);
+    }
+
+    private Result<string> FindExeFolder(string root)
+    {
+        var rootExeResult = GetGameExecutables(root);
+        if (!rootExeResult.IsSuccess)
+            return Result<string>.Error(rootExeResult.Message, rootExeResult.ErrorType, rootExeResult.Exception);
+        var subFolders = PreferredExeFolders.Subfolders;
+
+        foreach (var sub in subFolders)
+        {
+            var preferredFolder = Path.Combine(root, sub);
+            var exeResult = GetGameExecutables(preferredFolder);
+            if (!exeResult.IsSuccess)
+                continue;
+
+            if (exeResult.Value!.Length > 0)
+                return Result<string>.Success(preferredFolder);
+        }
+
+        if (rootExeResult.Value!.Length > 0)
+            return Result<string>.Success(root);
+
+        var rootSubFoldersResult = FileSystemHelper.GetDirectories(root);
+        if (!rootSubFoldersResult.IsSuccess)
+            return Result<string>.Error(rootSubFoldersResult.Message, rootSubFoldersResult.ErrorType,
+                rootSubFoldersResult.Exception);
+
+        var queue = new Queue<(string path, int depth)>();
+        foreach (var sub in rootSubFoldersResult.Value!)
+        {
+            if (!NonGameFilter.NonGame(Path.GetFileName(sub)))
+                queue.Enqueue((sub, 1));
+        }
+
+        while (queue.Count > 0)
+        {
+            var (dir, depth) = queue.Dequeue();
+            var exeResult = GetGameExecutables(dir);
+
+            if (!exeResult.IsSuccess)
+                continue;
+
+            if (exeResult.Value!.Length > 0)
             {
-                LogShallowExeFolderScanFailure(root, ex);
+                LogExecutableViaBFSFound(depth, dir);
+                return Result<string>.Success(dir);
+            }
+
+            if (depth == MaxExeSearchDepth)
+                continue;
+
+            var subFolderResult = FileSystemHelper.GetDirectories(dir);
+            if (!subFolderResult.IsSuccess)
+                continue;
+
+            foreach (var sub in subFolderResult.Value!)
+            {
+                if (!NonGameFilter.NonGame(Path.GetFileName(sub)))
+                    queue.Enqueue((sub, depth + 1));
             }
         }
 
-        return null;
+        return Result<string>.Error($"No game executable found under \"{root}\"", ErrorType.FileNotFound);
+    }
+
+    private static Result<string[]> GetGameExecutables(string folder)
+    {
+        var filesResult = FileSystemHelper.GetFiles(folder, ExeSearchPattern);
+        if (!filesResult.IsSuccess)
+            return Result<string[]>.Error(filesResult.Message, filesResult.ErrorType, filesResult.Exception);
+
+        return Result<string[]>.Success([
+            .. filesResult.Value!.Where(f =>
+                !GameExecutableFilter.NonGameExecutable(Path.GetFileNameWithoutExtension(f)))
+        ]);
+    }
+
+    private static void CollectUEPlatformFolders(string binariesFolders, List<string> results)
+    {
+        var platformerResult = FileSystemHelper.GetDirectories(binariesFolders);
+        if (!platformerResult.IsSuccess)
+            return;
+
+        foreach (var platformFolder in platformerResult.Value!)
+        {
+            if (!s_uePlatformFolderNames.Contains(Path.GetFileName(platformFolder)))
+                continue;
+            var exesResult = FileSystemHelper.GetFiles(platformFolder, ExeSearchPattern);
+            if (!exesResult.IsSuccess)
+                continue;
+            if (exesResult.Value!.Length > 0)
+                results.Add(platformFolder);
+        }
+    }
+
+    private static bool IsUnityExecutable(string exePath)
+    {
+        var dataFolders = Path.Combine(Path.GetDirectoryName(exePath)!,
+            Path.GetFileNameWithoutExtension(exePath) + "_Data");
+        return s_unityDataMarkers.Any(marker =>
+            GameScanHelper.GetPathAvailability(Path.Combine(dataFolders, marker)).Presence is SourcePresence.Found);
     }
 }

@@ -119,7 +119,8 @@ internal sealed partial class XboxScanner : IGameScanner
                 config.Name,
                 contentDir,
                 Platform,
-                config.StoreId
+                config.StoreId,
+                KnownExecutableFolder: contentDir
             ));
         }
 

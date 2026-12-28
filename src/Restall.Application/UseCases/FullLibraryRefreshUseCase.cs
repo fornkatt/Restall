@@ -92,8 +92,7 @@ public sealed partial class FullLibraryRefreshUseCase : IFullLibraryRefreshUseCa
 
 
         var report = scanTask.Result;
-        var games = scanTask.Result.Games.Select(_engineDetectionService.Inspect)
-            .OfType<Game>().ToList();
+        var games = InspectScannedGames(report.Games);
 
         return await BuildResultAsync(games.OrderBy(g => g.Name), report.FailedSources.IsEmpty, null,
             [.. warnings.OfType<string>()]);
@@ -192,6 +191,31 @@ public sealed partial class FullLibraryRefreshUseCase : IFullLibraryRefreshUseCa
         _ => "Couldn't load everything during the refresh. Check the log for details."
     };
 
+    private ImmutableArray<Game> InspectScannedGames(ImmutableArray<ScannedGame> scannedGames)
+    {
+        List<Game> games = [];
+        foreach (var scannedGame in scannedGames)
+        {
+            var infoResult = _engineDetectionService.Inspect(scannedGame);
+            if (infoResult.ErrorType is ErrorType.FileNotFound or ErrorType.DirectoryNotFound)
+                continue;
+            if (!infoResult.IsSuccess)
+                continue;
+
+            games.Add(new Game
+            {
+                Name = scannedGame.Name,
+                InstallFolder = scannedGame.InstallFolder,
+                ExecutablePath = infoResult.Value!.ExecutablePath,
+                EngineName = infoResult.Value.Engine,
+                PlatformName = scannedGame.Platform,
+                PlatformId = scannedGame.PlatformId
+            });
+        }
+
+        return [.. games];
+    }
+
     private async Task<RefreshLibraryResponse> BuildResultAsync(IOrderedEnumerable<Game> sortedGames, bool success,
         string? errorMessage, ImmutableArray<string> warnings)
     {
@@ -202,24 +226,24 @@ public sealed partial class FullLibraryRefreshUseCase : IFullLibraryRefreshUseCa
 
         foreach (var game in namedGames)
         {
-            var reShade = await _modDetectionService.DetectInstalledReShadeAsync(game.ExecutablePath!);
-            var renoDX = await _modDetectionService.DetectInstalledRenoDXAsync(game.ExecutablePath!);
+            var reShade = await _modDetectionService.DetectInstalledReShadeAsync(game.ExecutablePath);
+            var renoDX = await _modDetectionService.DetectInstalledRenoDXAsync(game.ExecutablePath);
 
             // TODO: handle multiple mods found with user choice
             game.ReShade = reShade.Value?.FirstOrDefault();
             game.RenoDX = renoDX.Value?.FirstOrDefault();
 
-            var executableFindings = _gameNativeBinaryInspector.Inspect(game.ExecutablePath!);
+            var executableFindings = _gameNativeBinaryInspector.Inspect(game.ExecutablePath);
 
             game.DetectedArchitecture = executableFindings.DetectedArchitecture;
 
             if (game.DetectedArchitecture != null)
-                LogGameArchitectureDetected(game.Name!, game.DetectedArchitecture.Value);
+                LogGameArchitectureDetected(game.Name, game.DetectedArchitecture.Value);
 
             game.DetectedGraphicsApiFamily = executableFindings.DetectedGraphicsApiFamily;
 
             if (game.DetectedGraphicsApiFamily != null)
-                LogGameGraphicsApiFamilyDetected(game.Name!, game.DetectedGraphicsApiFamily.Value);
+                LogGameGraphicsApiFamilyDetected(game.Name, game.DetectedGraphicsApiFamily.Value);
 
             game.MayUseD3D9 = executableFindings.MayUseD3D9;
 

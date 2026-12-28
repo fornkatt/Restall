@@ -49,14 +49,11 @@ internal static class GameScanHelper
         return picked.ProbedPath!;
     }
 
-    internal static string? NormalizePath(string? path)
-        => NormalizePath(path, Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+    internal static string? NormalizePath(string? path) =>
+        NormalizePath(path, Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
 
-    internal static string? NormalizePath(string? path, char separator, char altSeparator)
-    {
-        if (string.IsNullOrEmpty(path)) return null;
-        return path.Replace(altSeparator, separator).Trim().TrimEnd(separator);
-    }
+    internal static string? NormalizePath(string? path, char separator, char altSeparator) =>
+        string.IsNullOrEmpty(path) ? null : path.Replace(altSeparator, separator).Trim().TrimEnd(separator);
 
     internal static string? ExtractVdfValue(string vdfContent, string key)
         => Regex.Match(vdfContent, $@"""{Regex.Escape(key)}""\s+""([^""]+)""",
@@ -70,15 +67,4 @@ internal static class GameScanHelper
             ? value.GetString()
               ?? string.Empty
             : string.Empty;
-
-
-    internal static string[] GetPreferredExeSubFolders() =>
-    [
-        // "bin",
-        Path.Combine("bin", "x64_dx12"),
-        Path.Combine("bin", "x64"),
-        Path.Combine("bin", "x86"),
-        Path.Combine("bin", "win64"),
-        Path.Combine("bin", "Win64_Shipping_Client")
-    ];
 }

@@ -20,6 +20,7 @@ public static class GameExecutableFilter
         "CrashReportClient",
         "launcher",
         "helper",
+        "crashmsg",
         "crashpad",
         "crashreport",
         "setup",

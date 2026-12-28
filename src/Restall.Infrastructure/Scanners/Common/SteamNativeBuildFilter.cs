@@ -16,7 +16,7 @@ internal static class SteamNativeBuildFilter
         foreach (var option in launchOptions)
         {
             if (option.OwnsDlc) continue;
-            var path = Path.Combine(rootPath, option.Executable.Replace('\\', '/'));
+            var path = SteamLayout.GetLaunchExecutablePath(rootPath, option.Executable);
 
             var format = ExecutableFormatReader.Read(path);
 

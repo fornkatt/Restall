@@ -53,4 +53,7 @@ internal static class SteamLayout
             GameScanHelper.NormalizePath(Path.Combine(hostFolders.UserProfile, SnapPath))!,
             GameScanHelper.NormalizePath(Path.Combine(hostFolders.UserProfile, FlatpakPath))!);
     }
+
+    internal static string GetLaunchExecutablePath(string rootPath, string executable) =>
+        GameScanHelper.NormalizePath(Path.Combine(rootPath, executable.Replace('\\', '/').TrimStart('/')))!;
 }
