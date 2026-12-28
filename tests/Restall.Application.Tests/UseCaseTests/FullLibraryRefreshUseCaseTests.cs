@@ -310,11 +310,6 @@ public class FullLibraryRefreshUseCaseTests
 
     private void ArrangeSuccessfulRefresh()
     {
-        var testGame = new Game
-        {
-            Name = "Test Game",
-            ExecutablePath = Path.Combine("games", "Test Game", "TestGame.exe")
-        };
         _testScanner.ReturnGames(new ScannedGame("Test Game", Path.Combine("games", "Test Game"), Game.Platform.Steam,
             "1"));
         _parseService.ReturnReShadeVersions(["6.5.0"]);

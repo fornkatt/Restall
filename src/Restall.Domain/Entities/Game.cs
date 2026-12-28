@@ -10,14 +10,12 @@ public sealed class Game
     public enum Platform { Unknown, Steam, Epic, GOG, Ubisoft, EA, Xbox, Custom }
     public enum Engine { Unknown, Unreal, Unity }
 
-    // TODO: null Name, ExecutablePath and InstallFolder are malformed, consider skipping them and making non-nullable
     // TODO: INCLUDE APPID
-    // TODO: CREATE DTO => SCANNEDGAME
-    public string? Name { get; init; }
+    public required string Name { get; init; }
     public Platform PlatformName { get; set; } = Platform.Unknown;
     public Engine EngineName { get; set; } = Engine.Unknown;
-    public string? ExecutablePath { get; set; }
-    public string? InstallFolder { get; set; }
+    public required string ExecutablePath { get; init; }
+    public required string InstallFolder { get; init; }
     public string? PlatformId { get; init; }
     public string? ThumbnailPathString { get; set; }
     public string? GameCoverPathString { get; set; }

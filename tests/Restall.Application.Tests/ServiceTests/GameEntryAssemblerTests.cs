@@ -24,7 +24,8 @@ public class GameEntryAssemblerTests
         var updateCheckService = new FakeUpdateCheckService();
         updateCheckService.ReturnForReShade(reShadeUpdate);
         var sut = CreateAssembler(catalog, updateCheckService);
-        var game = new Game { Name = "Test Game", ReShade = new ReShade { Arch = Architecture.X32 } };
+        var game = CreateGame();
+        game.ReShade = new ReShade { Arch = Architecture.X32 };
 
         var actual = sut.Assemble(game);
 
@@ -40,7 +41,7 @@ public class GameEntryAssemblerTests
         var updateCheckService = new FakeUpdateCheckService();
         updateCheckService.ReturnForReShade(new UpdateAvailability(true, "6.4.1"));
         var sut = CreateAssembler(new RenoDXCatalog(), updateCheckService);
-        var game = new Game { Name = "Test Game" };
+        var game = CreateGame();
 
         var actual = sut.Assemble(game);
 
@@ -52,7 +53,8 @@ public class GameEntryAssemblerTests
     {
         var sut = CreateAssembler(CreateCatalogWithListedTestGame(), new FakeUpdateCheckService());
         var renoDX = new RenoDX { Arch = Architecture.X64, OriginalName = "renodx-game.addon64" };
-        var game = new Game { Name = "Test Game", RenoDX = renoDX };
+        var game = CreateGame();
+        game.RenoDX = renoDX;
 
         var actual = sut.Assemble(game);
 
@@ -64,7 +66,7 @@ public class GameEntryAssemblerTests
     public void Assemble_GameWithoutBitnessEvidence_ReturnsX64AsRecommendedArchitecture()
     {
         var sut = CreateAssembler(new RenoDXCatalog(), new FakeUpdateCheckService());
-        var game = new Game { Name = "Test Game" };
+        var game = CreateGame();
 
         var actual = sut.Assemble(game);
 
@@ -75,7 +77,8 @@ public class GameEntryAssemblerTests
     public void Assemble_GameModWithBothFilesAndReShadeInstalled_ReturnsEntryWithoutArchitecturePick()
     {
         var sut = CreateAssembler(CreateCatalogWithTwoBuildTestGame(), new FakeUpdateCheckService());
-        var game = new Game { Name = "Test Game", ReShade = new ReShade { Arch = Architecture.X64 } };
+        var game = CreateGame();
+        game.ReShade = new ReShade { Arch = Architecture.X64 };
 
         var actual = sut.Assemble(game);
 
@@ -86,12 +89,9 @@ public class GameEntryAssemblerTests
     public void Assemble_ReShadeInstalledAsVersionDllAndD3D9Detected_ReturnsVersionDllAsRecommendedFilename()
     {
         var sut = CreateAssembler(new RenoDXCatalog(), new FakeUpdateCheckService());
-        var game = new Game
-        {
-            Name = "Test Game",
-            ReShade = new ReShade { SelectedFilename = "version.dll", Arch = Architecture.X64 },
-            DetectedGraphicsApiFamily = GraphicsApiFamily.D3D9
-        };
+        var game = CreateGame();
+        game.ReShade = new ReShade { SelectedFilename = "version.dll", Arch = Architecture.X64 };
+        game.DetectedGraphicsApiFamily = GraphicsApiFamily.D3D9;
 
         var actual = sut.Assemble(game);
 
@@ -103,7 +103,8 @@ public class GameEntryAssemblerTests
     public void Assemble_GameMayUseD3D9_ReturnsDxgiDllAsRecommendedFilename()
     {
         var sut = CreateAssembler(new RenoDXCatalog(), new FakeUpdateCheckService());
-        var game = new Game { Name = "Test Game", MayUseD3D9 = true };
+        var game = CreateGame();
+        game.MayUseD3D9 = true;
 
         var actual = sut.Assemble(game);
 
@@ -115,11 +116,8 @@ public class GameEntryAssemblerTests
     public void Assemble_ReShadeInstalledAsVersionDll_ReturnsVersionDllAsFirstAdvancedOption()
     {
         var sut = CreateAssembler(new RenoDXCatalog(), new FakeUpdateCheckService());
-        var game = new Game
-        {
-            Name = "Test Game",
-            ReShade = new ReShade { SelectedFilename = "version.dll", Arch = Architecture.X64 }
-        };
+        var game = CreateGame();
+        game.ReShade = new ReShade { SelectedFilename = "version.dll", Arch = Architecture.X64 };
 
         var actual = sut.Assemble(game);
 
@@ -150,6 +148,13 @@ public class GameEntryAssemblerTests
 
         return catalog;
     }
+
+    private static Game CreateGame() => new()
+    {
+        Name = "Test Game",
+        InstallFolder = "TestGame",
+        ExecutablePath = "TestGame"
+    };
 
     private static GameEntryAssembler
         CreateAssembler(RenoDXCatalog catalog, FakeUpdateCheckService updateCheckService) =>

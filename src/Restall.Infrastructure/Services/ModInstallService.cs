@@ -28,14 +28,14 @@ internal sealed class ModInstallService : IModInstallService
             {
                 case ReShade reShade:
                     {
-                        var destinationPath = Path.Combine(game.ExecutablePath!, reShade.SelectedFilename);
+                        var destinationPath = Path.Combine(game.ExecutablePath, reShade.SelectedFilename);
                         File.Copy(sourcePath, destinationPath, true);
                         game.ReShade = reShade;
                         break;
                     }
                 case RenoDX renoDX:
                     {
-                        var destinationPath = Path.Combine(game.ExecutablePath!, renoDX.SelectedName!);
+                        var destinationPath = Path.Combine(game.ExecutablePath, renoDX.SelectedName!);
                         File.Copy(sourcePath, destinationPath, true);
                         game.RenoDX = renoDX;
                         break;
@@ -58,7 +58,7 @@ internal sealed class ModInstallService : IModInstallService
 
     public Result<Game> UninstallReShade(Game game)
     {
-        var expectedPath = Path.Combine(game.ExecutablePath!, game.ReShade!.SelectedFilename);
+        var expectedPath = Path.Combine(game.ExecutablePath, game.ReShade!.SelectedFilename);
         var deleted = _fileService.TryDeleteFile(expectedPath);
 
         if (!deleted.IsSuccess)

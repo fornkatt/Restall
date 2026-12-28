@@ -3,6 +3,7 @@
 
 using Restall.Application.Common;
 using Restall.Application.DTOs;
+using Restall.Application.DTOs.GameScanDTOs;
 using Restall.Application.DTOs.Responses;
 using Restall.Application.Interfaces.Driven;
 using Restall.Application.Interfaces.Driving;
@@ -31,7 +32,7 @@ public sealed class GameRefreshUseCase : IGameRefreshUseCase
     }
 
     public Task<RefreshLibraryResponse> ExecuteAsync(IReadOnlyList<Game> existingGames,
-        IProgress<GameScanProgressReportDto>? progress = null)
+        IProgress<GameScanProgressReport>? progress = null)
     {
         UIThreadGuard.AssertNotOnUIThread();
 
@@ -48,8 +49,8 @@ public sealed class GameRefreshUseCase : IGameRefreshUseCase
 
         foreach (var game in namedGames)
         {
-            var reShade = await _modDetectionService.DetectInstalledReShadeAsync(game.ExecutablePath!);
-            var renoDX = await _modDetectionService.DetectInstalledRenoDXAsync(game.ExecutablePath!);
+            var reShade = await _modDetectionService.DetectInstalledReShadeAsync(game.ExecutablePath);
+            var renoDX = await _modDetectionService.DetectInstalledRenoDXAsync(game.ExecutablePath);
 
             // TODO: handle multiple mods found with user choice
             game.ReShade = reShade.Value?.FirstOrDefault();

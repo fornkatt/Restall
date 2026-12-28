@@ -43,7 +43,6 @@ public static class InfrastructureServiceCollectionExtensions
         services
             .AddPlatformScanners(settingsDirectory, legacySettingsDirectory, userProfile, programData, roamingAppData)
             .AddSingleton<IEngineDetectionService, EngineDetectionService>()
-            .AddSingleton<IGameDetectionService, GameDetectionService>()
             .AddSingleton<IModDetectionService, ModDetectionService>()
             .AddSingleton<IGameNativeBinaryReader, GameNativeBinaryReader>();
 

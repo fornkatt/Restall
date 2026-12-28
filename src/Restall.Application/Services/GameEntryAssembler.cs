@@ -43,7 +43,7 @@ public sealed partial class GameEntryAssembler
 
         var match = RenoDXModMatcher.Match(game.Name, renoDXModDatabase);
 
-        LogRenoDXModMatch(game.Name ?? "Unknown", match);
+        LogRenoDXModMatch(game.Name, match);
 
         var knownArchitecture = ArchitectureRecommender.Recommend(game.ReShade, game.RenoDX, game.DetectedArchitecture,
             match);

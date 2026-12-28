@@ -39,7 +39,7 @@ internal sealed partial class GameArtworkService : IGameArtworkService
     {
         try
         {
-            var slug = GameNameHelper.NormalizeName(game.Name ?? string.Empty);
+            var slug = GameNameHelper.NormalizeName(game.Name);
             var gameArtworkDirectory = Path.Combine(_artworkDirectory, slug);
             var coverPath = Path.Combine(gameArtworkDirectory, CoverFilename);
             var iconPath = Path.Combine(gameArtworkDirectory, IconFilename);
@@ -61,7 +61,7 @@ internal sealed partial class GameArtworkService : IGameArtworkService
         }
         catch (Exception ex)
         {
-            LogGameArtworkEnrichmentFailure(game.Name ?? "Unknown", ex);
+            LogGameArtworkEnrichmentFailure(game.Name, ex);
         }
     }
 }

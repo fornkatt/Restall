@@ -60,7 +60,7 @@ public sealed partial class InstallRenoDXUseCase : IInstallRenoDXUseCase
         UIThreadGuard.AssertNotOnUIThread();
 
         var game = request.Game;
-        var gameName = game.Name ?? "Unknown";
+        var gameName = game.Name;
         var availability = ResolveAvailability(game, request.Architecture);
 
         if (availability.DownloadOptions is not { } downloadOptions)
@@ -79,7 +79,7 @@ public sealed partial class InstallRenoDXUseCase : IInstallRenoDXUseCase
 
         _logger.ModInstallationStart("RenoDX", filename,
             request.Architecture, gameName,
-            game.ExecutablePath ?? "Unknown");
+            game.ExecutablePath);
 
         var isCached = downloadSource.CanReuseCachedFile && _fileService.FileExists(downloadSource.DestinationPath);
 
@@ -118,7 +118,7 @@ public sealed partial class InstallRenoDXUseCase : IInstallRenoDXUseCase
         if (game.RenoDX is { } installedRenoDX)
         {
             var installedFilename = installedRenoDX.SelectedName ?? filename;
-            var deleteResult = _fileService.TryDeleteFile(Path.Combine(game.ExecutablePath!,
+            var deleteResult = _fileService.TryDeleteFile(Path.Combine(game.ExecutablePath,
                 installedFilename), RenoDX.OriginalFilenameStart);
             var wasAlreadyRemoved = deleteResult.ErrorType is ErrorType.FileNotFound;
 

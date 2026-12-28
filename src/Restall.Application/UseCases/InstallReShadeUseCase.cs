@@ -55,7 +55,7 @@ public sealed class InstallReShadeUseCase : IInstallReShadeUseCase
         UIThreadGuard.AssertNotOnUIThread();
 
         _logger.ModInstallationStart("ReShade", request.SelectedFilename, request.Arch,
-            request.Game.Name ?? "Unknown", request.Game.ExecutablePath ?? "Unknown");
+            request.Game.Name, request.Game.ExecutablePath);
 
         var reShade = new ReShade
         {
@@ -133,7 +133,7 @@ public sealed class InstallReShadeUseCase : IInstallReShadeUseCase
         if (request.Game.ReShade is { } existingReShade)
         {
             var deleteResult =
-                _fileService.TryDeleteFile(Path.Combine(request.Game.ExecutablePath!,
+                _fileService.TryDeleteFile(Path.Combine(request.Game.ExecutablePath,
                     existingReShade.SelectedFilename));
 
             if (!deleteResult.IsSuccess)
@@ -152,7 +152,7 @@ public sealed class InstallReShadeUseCase : IInstallReShadeUseCase
                     _ => "Unexpected error occurred while uninstalling existing mod record. Check logs for details."
                 };
 
-                _logger.ExistingModFileDeletionFailure("ReShade", request.Game.Name ?? "Unknown",
+                _logger.ExistingModFileDeletionFailure("ReShade", request.Game.Name,
                     deleteResult.Message, deleteResult.Exception);
 
                 return new ModOperationResponse(false, request.Game, userMessage);
@@ -174,14 +174,14 @@ public sealed class InstallReShadeUseCase : IInstallReShadeUseCase
                 _ => "Failed to install ReShade. Check logs for details."
             };
 
-            _logger.ModInstallationFailure("ReShade", request.Game.Name ?? "Unknown", result.Message,
+            _logger.ModInstallationFailure("ReShade", request.Game.Name, result.Message,
                 result.Exception);
 
             return new ModOperationResponse(false, request.Game, userMessage);
         }
 
         _logger.ModInstallationComplete("ReShade", reShade.SelectedFilename, reShade.Arch,
-            request.Game.Name ?? "Unknown");
+            request.Game.Name);
 
         return new ModOperationResponse(true, result.Value!,
             $"Successfully installed ReShade as {reShade.SelectedFilename}!",

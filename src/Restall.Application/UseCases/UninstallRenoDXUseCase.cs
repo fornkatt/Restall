@@ -34,12 +34,12 @@ public sealed class UninstallRenoDXUseCase : IUninstallRenoDXUseCase
     {
         UIThreadGuard.AssertNotOnUIThread();
 
-        var gameName = game.Name ?? "Unknown";
+        var gameName = game.Name;
 
         _logger.ModUninstallationStart("RenoDX", gameName,
-            game.ExecutablePath ?? "Unknown");
+            game.ExecutablePath);
 
-        var path = Path.Combine(game.ExecutablePath!, game.RenoDX!.SelectedName!);
+        var path = Path.Combine(game.ExecutablePath, game.RenoDX!.SelectedName!);
 
         var deleteResult = _fileService.TryDeleteFile(path, RenoDX.OriginalFilenameStart);
 

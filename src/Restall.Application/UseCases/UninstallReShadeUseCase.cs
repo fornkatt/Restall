@@ -34,13 +34,13 @@ public sealed class UninstallReShadeUseCase : IUninstallReShadeUseCase
     {
         UIThreadGuard.AssertNotOnUIThread();
 
-        _logger.ModUninstallationStart("ReShade", game.Name ?? "Unknown", game.ExecutablePath ?? "Unknown");
+        _logger.ModUninstallationStart("ReShade", game.Name, game.ExecutablePath);
 
         var result = _modInstallService.UninstallReShade(game);
 
         if (!result.IsSuccess)
         {
-            var gameName = game.Name ?? "Unknown";
+            var gameName = game.Name;
 
             var userMessage = result.ErrorType switch
             {
@@ -61,7 +61,7 @@ public sealed class UninstallReShadeUseCase : IUninstallReShadeUseCase
             return new ModOperationResponse(false, game, userMessage);
         }
 
-        _logger.ModUninstallationComplete("ReShade", game.Name ?? "Unknown");
+        _logger.ModUninstallationComplete("ReShade", game.Name);
 
         return new ModOperationResponse(true, result.Value!, "Successfully uninstalled ReShade!",
             GameEntry: _gameEntryAssembler.Assemble(result.Value!));

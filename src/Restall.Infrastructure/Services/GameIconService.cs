@@ -26,7 +26,7 @@ internal sealed partial class GameIconService : IGameIconService
         _iconConverterService = iconConverterService;
     }
 
-    public async Task ExtractIconIfMissingAsync(string? executablePath, string? gameName, string iconPath)
+    public async Task ExtractIconIfMissingAsync(string executablePath, string gameName, string iconPath)
     {
         if (File.Exists(iconPath)) return;
 
@@ -46,17 +46,17 @@ internal sealed partial class GameIconService : IGameIconService
                 iconBytes = _iconConverterService.IcoToPng(iconBytes, 256);
 
             await File.WriteAllBytesAsync(iconPath, iconBytes);
-            LogIconExtractionSuccess(gameName ?? "Unknown", iconPath);
+            LogIconExtractionSuccess(gameName, iconPath);
         }
         catch (Exception ex)
         {
-            LogIconExtractionFailure(gameName ?? "Unknown", exePath, ex);
+            LogIconExtractionFailure(gameName, exePath, ex);
         }
     }
 
-    private static string? ResolveMainExecutablePath(string? executableDirectory, string? gameName)
+    private static string? ResolveMainExecutablePath(string executableDirectory, string gameName)
     {
-        if (string.IsNullOrWhiteSpace(executableDirectory) || !Directory.Exists(executableDirectory))
+        if (!Directory.Exists(executableDirectory))
             return null;
 
         var exes = Directory.EnumerateFiles(executableDirectory, "*.exe")
@@ -66,7 +66,7 @@ internal sealed partial class GameIconService : IGameIconService
         if (exes.Length == 0) return null;
         if (exes.Length == 1) return exes[0];
 
-        var normalized = GameNameHelper.NormalizeName(gameName ?? string.Empty);
+        var normalized = GameNameHelper.NormalizeName(gameName);
         var stripped = GameNameHelper.StripEditionSuffix(normalized);
 
         var match = exes.FirstOrDefault(e =>

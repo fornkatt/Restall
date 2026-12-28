@@ -61,27 +61,27 @@ internal sealed partial class GameCoverService : IGameCoverService
             await CopyCoverAsync(game.Name, coverPath, source);
 
         if (!File.Exists(coverPath))
-            LogGameCoverNotFound(game.Name ?? string.Empty, coverPath);
+            LogGameCoverNotFound(game.Name, coverPath);
     }
 
-    private async Task CopyCoverAsync(string? gameName, string coverPath, string source)
+    private async Task CopyCoverAsync(string gameName, string coverPath, string source)
     {
         try
         {
             if (source.StartsWith("http", StringComparison.OrdinalIgnoreCase))
             {
-                LogGameCoverDownloadStart(gameName ?? "Unknown", source);
+                LogGameCoverDownloadStart(gameName, source);
                 await TryDownloadCoverAsync(gameName, coverPath, source);
             }
             else if (File.Exists(source))
             {
-                LogGameCoverCopyStart(gameName ?? "Unknown", source);
+                LogGameCoverCopyStart(gameName, source);
                 File.Copy(source, coverPath, overwrite: true);
             }
         }
         catch (Exception ex)
         {
-            LogGameCoverCopyFailure(gameName ?? "Unknown", ex);
+            LogGameCoverCopyFailure(gameName, ex);
         }
     }
 
@@ -98,7 +98,7 @@ internal sealed partial class GameCoverService : IGameCoverService
             Game.Platform.Epic => await TryResolveHeroicCoverAsync(game),
 
             //Fallback for other platforms
-            _ => await ResolvePcgwBySearchAsync(game.Name ?? string.Empty)
+            _ => await ResolvePcgwBySearchAsync(game.Name)
         };
 
     // Steam ---------------------------------------------------------------------------------
@@ -111,7 +111,7 @@ internal sealed partial class GameCoverService : IGameCoverService
 
         if (GameScanHelper.GetPathAvailability(steamRoot).Presence is not SourcePresence.Found)
         {
-            LogSteamCoverCopyFailure(game.Name ?? "Unknown Game");
+            LogSteamCoverCopyFailure(game.Name);
             return null;
         }
 
@@ -167,12 +167,12 @@ internal sealed partial class GameCoverService : IGameCoverService
                 //Getting the middle one as it represent the cover instead of the icon or banner
                 var found = files[files.Length / 2];
 
-                LogGOGLocalGameFound(game.Name ?? "Unknown Game", guidDir, productId);
+                LogGOGLocalGameFound(game.Name, guidDir, productId);
                 return found;
             }
             catch (Exception ex)
             {
-                LogGOGLocalGameCoverScanFailure(game.Name ?? "Unknown Game", guidDir, productId, ex);
+                LogGOGLocalGameCoverScanFailure(game.Name, guidDir, productId, ex);
             }
         }
 
@@ -203,7 +203,7 @@ internal sealed partial class GameCoverService : IGameCoverService
         }
         catch (Exception ex)
         {
-            LogGOGCoverApiLookupFailure(game.Name ?? "Unknown", ex);
+            LogGOGCoverApiLookupFailure(game.Name, ex);
         }
 
         return null;
@@ -217,7 +217,7 @@ internal sealed partial class GameCoverService : IGameCoverService
 
         if (!File.Exists(cacheFile))
         {
-            LogHeroicCacheFileNotFound(game.Name ?? "Unknown Game", cacheFile);
+            LogHeroicCacheFileNotFound(game.Name, cacheFile);
             return null;
         }
 
@@ -246,7 +246,7 @@ internal sealed partial class GameCoverService : IGameCoverService
 
             if (bestMatch is null)
             {
-                LogHeroicGameNotFound(game.Name ?? "Unknown Game", game.PlatformId ?? "Unknown ID", cacheFile);
+                LogHeroicGameNotFound(game.Name, game.PlatformId ?? "Unknown ID", cacheFile);
                 return null;
             }
 
@@ -260,7 +260,7 @@ internal sealed partial class GameCoverService : IGameCoverService
         }
         catch (Exception ex)
         {
-            LogHeroicCacheFileLookupFailure(game.Name ?? "Unknown Game", cacheFile, ex);
+            LogHeroicCacheFileLookupFailure(game.Name, cacheFile, ex);
         }
 
         return null;
@@ -346,7 +346,7 @@ internal sealed partial class GameCoverService : IGameCoverService
         return string.IsNullOrWhiteSpace(coverUrl) ? null : coverUrl;
     }
 
-    private async Task TryDownloadCoverAsync(string? gameName, string coverPath, string url)
+    private async Task TryDownloadCoverAsync(string gameName, string coverPath, string url)
     {
         try
         {
@@ -365,11 +365,11 @@ internal sealed partial class GameCoverService : IGameCoverService
 
             await File.WriteAllBytesAsync(coverPath, bytes);
 
-            LogDownloadCoverComplete(gameName ?? "Unknown Game", coverPath, url);
+            LogDownloadCoverComplete(gameName, coverPath, url);
         }
         catch (Exception ex)
         {
-            LogDownloadCoverFailure(gameName ?? "Unknown Game", coverPath, url, ex);
+            LogDownloadCoverFailure(gameName, coverPath, url, ex);
         }
     }
 }

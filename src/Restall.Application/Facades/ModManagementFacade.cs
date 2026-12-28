@@ -92,7 +92,7 @@ public sealed class ModManagementFacade : IModManagementFacade
     private static bool HasStaleReShadeRecord(Game game, out ModOperationResponse result)
     {
         if (game.ReShade is { } reShade &&
-            !File.Exists(Path.Combine(game.ExecutablePath!, reShade.SelectedFilename)))
+            !File.Exists(Path.Combine(game.ExecutablePath, reShade.SelectedFilename)))
         {
             result = new ModOperationResponse(
                 false,
@@ -110,5 +110,5 @@ public sealed class ModManagementFacade : IModManagementFacade
     }
 
     private static bool IsGamePathInvalid(Game game) =>
-        string.IsNullOrWhiteSpace(game.ExecutablePath) || !Directory.Exists(game.ExecutablePath);
+        !Directory.Exists(game.ExecutablePath);
 }
