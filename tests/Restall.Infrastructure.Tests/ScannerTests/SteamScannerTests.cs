@@ -3,6 +3,7 @@
 
 using Microsoft.Extensions.Logging.Abstractions;
 using Restall.Application.Common.Enums;
+using Restall.Application.Stores;
 using Restall.Infrastructure.DTOs;
 using Restall.Infrastructure.Scanners;
 using Restall.Infrastructure.Scanners.Parsers;
@@ -152,7 +153,7 @@ public class SteamScannerTests : IDisposable
             RoamingAppData: _root);
 
     private SteamScanner CreateScanner() =>
-        new(NullLogger<SteamScanner>.Instance, CreateHostFolders(), new EmptyRegistryReader());
+        new(NullLogger<SteamScanner>.Instance, CreateHostFolders(), new EmptyRegistryReader(), new GameManifestCatalog());
 
     private void CreateManifest(string appId, string? name, string installDir)
     {

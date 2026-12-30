@@ -46,6 +46,8 @@ public class App : Avalonia.Application
     private const string CacheFolderName = "Cache";
     private const string DownloadsFolderName = "Downloads";
 
+    private const string RestallDataBaseUrl = "https://raw.githubusercontent.com/fornkatt/Restall-Data/main/";
+
     private static readonly string s_settingsDirectory = GetAppDirectory(Environment.SpecialFolder.ApplicationData);
 
     private static readonly string s_localDataDirectory =
@@ -169,13 +171,15 @@ public class App : Avalonia.Application
             s_cacheDirectory,
             s_downloadCacheDirectory);
         services.AddInfrastructureServices(
+
             s_logsDirectory,
             s_cacheDirectory,
             s_settingsDirectory,
             s_localDataDirectory,
             s_userProfile,
             s_programData,
-            s_roamingAppData);
+            s_roamingAppData,
+            RestallDataBaseUrl);
         services.AddUIServices(s_logsDirectory);
     }
 }

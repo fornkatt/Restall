@@ -7,6 +7,7 @@ using Restall.Application.Common.Enums;
 using Restall.Application.DTOs.GameScanDTOs;
 using Restall.Application.Helpers;
 using Restall.Application.Interfaces.Driven;
+using Restall.Application.Stores;
 using Restall.Domain.Entities;
 using Restall.Infrastructure.Helpers;
 using System.Collections.Frozen;
@@ -33,11 +34,15 @@ internal sealed partial class EngineDetectionService : IEngineDetectionService
     private const string BinariesFolder = "Binaries";
 
     private readonly ILogger<EngineDetectionService> _logger;
+    private readonly GameManifestCatalog _gameManifestCatalog;
 
     public EngineDetectionService(
-        ILogger<EngineDetectionService> logger)
+        ILogger<EngineDetectionService> logger,
+        GameManifestCatalog gameManifestCatalog)
     {
         _logger = logger;
+        _gameManifestCatalog = gameManifestCatalog;
+
     }
 
     public Result<GameExecutableInfo> Inspect(ScannedGame scannedGame)
@@ -129,7 +134,7 @@ internal sealed partial class EngineDetectionService : IEngineDetectionService
         }
     }
 
-    private static Result<string> FindUnityExeFolder(string folder, int maxDepth)
+    private Result<string> FindUnityExeFolder(string folder, int maxDepth)
     {
         var exesResult = GetGameExecutables(folder);
         if (!exesResult.IsSuccess)
@@ -147,7 +152,7 @@ internal sealed partial class EngineDetectionService : IEngineDetectionService
 
         foreach (var sub in subFoldersResult.Value!)
         {
-            if (NonGameFilter.NonGame(Path.GetFileName(sub)))
+            if (NonGameFilter.NonGame(Path.GetFileName(sub), _gameManifestCatalog.NonGameRules))
                 continue;
 
             var unityResult = FindUnityExeFolder(sub, maxDepth - 1);
@@ -187,7 +192,7 @@ internal sealed partial class EngineDetectionService : IEngineDetectionService
         var queue = new Queue<(string path, int depth)>();
         foreach (var sub in rootSubFoldersResult.Value!)
         {
-            if (!NonGameFilter.NonGame(Path.GetFileName(sub)))
+            if (!NonGameFilter.NonGame(Path.GetFileName(sub), _gameManifestCatalog.NonGameRules))
                 queue.Enqueue((sub, 1));
         }
 
@@ -214,7 +219,7 @@ internal sealed partial class EngineDetectionService : IEngineDetectionService
 
             foreach (var sub in subFolderResult.Value!)
             {
-                if (!NonGameFilter.NonGame(Path.GetFileName(sub)))
+                if (!NonGameFilter.NonGame(Path.GetFileName(sub), _gameManifestCatalog.NonGameRules))
                     queue.Enqueue((sub, depth + 1));
             }
         }

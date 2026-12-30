@@ -31,6 +31,7 @@ public sealed partial class FullLibraryRefreshUseCase : IFullLibraryRefreshUseCa
     private readonly GameEntryAssembler _gameEntryAssembler;
     private readonly GameNativeBinaryInspector _gameNativeBinaryInspector;
     private readonly GameScannerOrchestrator _gameScannerOrchestrator;
+    private readonly GameManifestLoader _gameManifestLoader;
 
     private static readonly ParallelOptions s_artworkParallelOptions = new() { MaxDegreeOfParallelism = 4 };
 
@@ -47,7 +48,8 @@ public sealed partial class FullLibraryRefreshUseCase : IFullLibraryRefreshUseCa
         RenoDXCatalog renoDXCatalog,
         GameScannerOrchestrator gameScannerOrchestrator,
         GameEntryAssembler gameEntryAssembler,
-        GameNativeBinaryInspector gameNativeBinaryInspector
+        GameNativeBinaryInspector gameNativeBinaryInspector,
+        GameManifestLoader gameManifestLoader
     )
     {
         _logger = logger;
@@ -62,6 +64,7 @@ public sealed partial class FullLibraryRefreshUseCase : IFullLibraryRefreshUseCa
         _gameEntryAssembler = gameEntryAssembler;
         _gameScannerOrchestrator = gameScannerOrchestrator;
         _gameNativeBinaryInspector = gameNativeBinaryInspector;
+        _gameManifestLoader = gameManifestLoader;
     }
 
     public async Task<RefreshLibraryResponse> ExecuteAsync(
@@ -69,14 +72,13 @@ public sealed partial class FullLibraryRefreshUseCase : IFullLibraryRefreshUseCa
     {
         UIThreadGuard.AssertNotOnUIThread();
 
-        var scanTask = _gameScannerOrchestrator.ScanAsync(progress);
+        var scanTask = LoadManifestAndScanAsync(progress);
         var reShadeVersionsTask = _parseService.FetchReShadeVersionsAsync();
         var renoDXGameModsTask = _renoDXModSourceService.FetchGameModsAsync();
         var renoDXUnrealGenericModsTask = _renoDXModSourceService.FetchUnrealGenericModsAsync();
         var renoDXUnityGenericModsTask = _renoDXModSourceService.FetchUnityGenericModsAsync();
         var renoDXSnapshotTask = _parseService.FetchRenoDXSnapshotAsync();
         var renoDXNightliesTask = _parseService.FetchRenoDXNightlyTagsAsync();
-
 
         await Task.WhenAll(scanTask, reShadeVersionsTask, renoDXGameModsTask, renoDXUnrealGenericModsTask,
             renoDXUnityGenericModsTask, renoDXSnapshotTask, renoDXNightliesTask);
@@ -97,6 +99,14 @@ public sealed partial class FullLibraryRefreshUseCase : IFullLibraryRefreshUseCa
         return await BuildResultAsync(games.OrderBy(g => g.Name), report.FailedSources.IsEmpty, null,
             [.. warnings.OfType<string>()]);
     }
+
+    private async Task<GameScanReport> LoadManifestAndScanAsync(IProgress<GameScanProgressReport>? progress)
+    {
+        await _gameManifestLoader.LoadAsync();
+
+        return await _gameScannerOrchestrator.ScanAsync(progress);
+    }
+
 
     private string? ApplyFetchedReShadeVersions(ImmutableArray<string> versions)
     {

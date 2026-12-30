@@ -31,7 +31,8 @@ public static class InfrastructureServiceCollectionExtensions
         string legacySettingsDirectory,
         string userProfile,
         string programData,
-        string roamingAppData)
+        string roamingAppData,
+        string restallDataBaseUrl)
     {
         services.ConfigureLogging(logsDirectory);
 
@@ -75,6 +76,10 @@ public static class InfrastructureServiceCollectionExtensions
             .ConfigurePrimaryHttpMessageHandler(CreateDecompressingHandler);
         services.AddSingleton<IGameCoverService, GameCoverService>();
 
+        services.AddSingleton(new RestallDataUrls(restallDataBaseUrl));
+        services.AddHttpClient(GameManifestSourceService.HttpClientName, ConfigureUserAgentAndTimeout)
+            .ConfigurePrimaryHttpMessageHandler(CreateDecompressingHandler);
+        services.AddSingleton<IGameManifestSourceService, GameManifestSourceService>();
 
         return services;
     }

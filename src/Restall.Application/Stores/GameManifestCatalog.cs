@@ -1,0 +1,15 @@
+// SPDX-FileCopyrightText: 2026 Johan Lager & Kristofer Sell & Filip Klaic
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+using Restall.Application.DTOs.ManifestDTOs;
+using Restall.Application.Helpers;
+
+namespace Restall.Application.Stores;
+
+public sealed class GameManifestCatalog
+{
+    private NonGameRules _nonGameRules = NonGameFilter.Default;
+    public NonGameRules NonGameRules => _nonGameRules;
+
+    public void LoadNonGameRules(NonGameRules rules) => _nonGameRules = rules;
+}

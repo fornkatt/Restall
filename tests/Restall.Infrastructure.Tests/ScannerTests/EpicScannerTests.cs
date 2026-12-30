@@ -3,6 +3,7 @@
 
 using Microsoft.Extensions.Logging.Abstractions;
 using Restall.Application.Common.Enums;
+using Restall.Application.Stores;
 using Restall.Domain.Entities;
 using Restall.Infrastructure.DTOs;
 using Restall.Infrastructure.Scanners;
@@ -18,9 +19,6 @@ public class EpicScannerTests : IDisposable
         Path.Combine(_root, "ProgramData", "Epic", "EpicGamesLauncher", "Data", "Manifests");
 
     public void Dispose() => Directory.Delete(_root, recursive: true);
-
-    private EpicScanner CreateScanner() =>
-        new(NullLogger<EpicScanner>.Instance, CreateHostFolders());
 
     [Fact]
     public void CheckAvailability_NoEpicFolder_ReturnsNotFound()
@@ -110,6 +108,9 @@ public class EpicScannerTests : IDisposable
         Assert.True(actual.IsPartial);
         Assert.Equal(WarningType.GameScanEntriesSkipped, actual.WarningType);
     }
+
+    private EpicScanner CreateScanner() =>
+        new(NullLogger<EpicScanner>.Instance, CreateHostFolders(), new GameManifestCatalog());
 
     private HostFolders CreateHostFolders() =>
         new(UserProfile: _root,

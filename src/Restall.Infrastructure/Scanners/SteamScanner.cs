@@ -7,6 +7,7 @@ using Restall.Application.Common.Enums;
 using Restall.Application.DTOs.GameScanDTOs;
 using Restall.Application.Helpers;
 using Restall.Application.Interfaces.Driven;
+using Restall.Application.Stores;
 using Restall.Domain.Entities;
 using Restall.Infrastructure.DTOs;
 using Restall.Infrastructure.DTOs.Scanners;
@@ -34,16 +35,19 @@ internal sealed partial class SteamScanner : IGameScanner
     private readonly ILogger<SteamScanner> _logger;
     private readonly HostFolders _hostFolders;
     private readonly IRegistryReader _registryReader;
-
+    private readonly GameManifestCatalog _gameManifestCatalog;
     public SteamScanner(
         ILogger<SteamScanner> logger,
         HostFolders hostFolders,
-        IRegistryReader registryReader
+        IRegistryReader registryReader,
+        GameManifestCatalog gameManifestCatalog
+
     )
     {
         _logger = logger;
         _hostFolders = hostFolders;
         _registryReader = registryReader;
+        _gameManifestCatalog = gameManifestCatalog;
     }
 
     public GameSource Source => GameSource.Steam;
@@ -153,7 +157,8 @@ internal sealed partial class SteamScanner : IGameScanner
                     continue;
                 }
             }
-            else if (NonGameFilter.NonGame(name) || NonGameFilter.NonGame(installDir))
+            else if (NonGameFilter.NonGame(name, _gameManifestCatalog.NonGameRules) ||
+                     NonGameFilter.NonGame(installDir, _gameManifestCatalog.NonGameRules))
             {
                 continue;
             }

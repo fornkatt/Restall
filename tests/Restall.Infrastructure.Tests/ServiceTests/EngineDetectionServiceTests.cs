@@ -4,6 +4,7 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using Restall.Application.Common.Enums;
 using Restall.Application.DTOs.GameScanDTOs;
+using Restall.Application.Stores;
 using Restall.Domain.Entities;
 using Restall.Infrastructure.Services;
 
@@ -220,6 +221,9 @@ public class EngineDetectionServiceTests : IDisposable
         Assert.Equal(ErrorType.DirectoryNotFound, actual.ErrorType);
     }
 
+    private EngineDetectionService CreateService() =>
+        new(NullLogger<EngineDetectionService>.Instance, new GameManifestCatalog());
+
     private void CreateFile(string relativePath)
     {
         var path = Path.Combine(_root, relativePath);
@@ -227,7 +231,5 @@ public class EngineDetectionServiceTests : IDisposable
         File.WriteAllText(path, "");
     }
 
-
-    private EngineDetectionService CreateService() => new(NullLogger<EngineDetectionService>.Instance);
     public void Dispose() => Directory.Delete(_root, recursive: true);
 }

@@ -7,6 +7,7 @@ using Restall.Application.Common.Enums;
 using Restall.Application.DTOs.GameScanDTOs;
 using Restall.Application.Helpers;
 using Restall.Application.Interfaces.Driven;
+using Restall.Application.Stores;
 using Restall.Domain.Entities;
 using Restall.Infrastructure.DTOs;
 using Restall.Infrastructure.Helpers;
@@ -28,13 +29,15 @@ internal sealed partial class EpicScanner : IGameScanner
 
     private readonly ILogger<EpicScanner> _logger;
     private readonly HostFolders _hostFolders;
-
+    private readonly GameManifestCatalog _gameManifestCatalog;
     public EpicScanner(
         ILogger<EpicScanner> logger,
-        HostFolders hostFolders)
+        HostFolders hostFolders,
+        GameManifestCatalog gameManifestCatalog)
     {
         _logger = logger;
         _hostFolders = hostFolders;
+        _gameManifestCatalog = gameManifestCatalog;
     }
 
     public GameSource Source => GameSource.EpicGamesLauncher;
@@ -107,7 +110,7 @@ internal sealed partial class EpicScanner : IGameScanner
                 continue;
             }
 
-            if (NonGameFilter.NonGame(installPath)) continue;
+            if (NonGameFilter.NonGame(installPath, _gameManifestCatalog.NonGameRules)) continue;
 
             games.Add(new ScannedGame(
                 manifest.DisplayName,

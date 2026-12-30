@@ -7,6 +7,7 @@ using Restall.Application.Common.Enums;
 using Restall.Application.DTOs.GameScanDTOs;
 using Restall.Application.Helpers;
 using Restall.Application.Interfaces.Driven;
+using Restall.Application.Stores;
 using Restall.Domain.Entities;
 using Restall.Infrastructure.Helpers;
 using System.Collections.Immutable;
@@ -23,11 +24,16 @@ internal sealed partial class CustomFolderScanner : IGameScanner
 {
     private readonly ICustomGameFolderProvider _folderProvider;
     private readonly ILogger<CustomFolderScanner> _logger;
+    private readonly GameManifestCatalog _gameManifestCatalog;
 
-    public CustomFolderScanner(ICustomGameFolderProvider folderProvider, ILogger<CustomFolderScanner> logger)
+    public CustomFolderScanner(
+        ICustomGameFolderProvider folderProvider,
+        ILogger<CustomFolderScanner> logger,
+        GameManifestCatalog gameManifestCatalog)
     {
         _folderProvider = folderProvider;
         _logger = logger;
+        _gameManifestCatalog = gameManifestCatalog;
     }
 
     public GameSource Source => GameSource.CustomFolders;
@@ -65,7 +71,7 @@ internal sealed partial class CustomFolderScanner : IGameScanner
             foreach (var sub in subFoldersResult.Value!)
             {
                 var name = Path.GetFileName(sub);
-                if (NonGameFilter.NonGame(name)) continue;
+                if (NonGameFilter.NonGame(name, _gameManifestCatalog.NonGameRules)) continue;
 
                 games.Add(new ScannedGame(name,
                     sub,

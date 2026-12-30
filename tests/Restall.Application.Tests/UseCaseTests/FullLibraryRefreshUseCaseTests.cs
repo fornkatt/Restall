@@ -6,6 +6,7 @@ using Restall.Application.Common.Enums;
 using Restall.Application.DTOs;
 using Restall.Application.DTOs.GameScanDTOs;
 using Restall.Application.DTOs.RenoDXDTOs;
+using Restall.Application.Helpers;
 using Restall.Application.Services;
 using Restall.Application.Stores;
 using Restall.Application.Tests.Fakes;
@@ -20,6 +21,7 @@ namespace Restall.Application.Tests.UseCaseTests;
 public class FullLibraryRefreshUseCaseTests
 {
     private readonly FakeGameScanner _testScanner = new(GameSource.Steam);
+    private readonly FakeGameManifestSourceService _gameManifestSourceService = new();
     private readonly FakeEngineDetectionService _engineDetectionService = new();
     private readonly FakeGameNativeBinaryReader _gameNativeBinaryReader = new();
     private readonly FakeParseService _parseService = new();
@@ -310,6 +312,7 @@ public class FullLibraryRefreshUseCaseTests
 
     private void ArrangeSuccessfulRefresh()
     {
+        _gameManifestSourceService.ReturnNonGameRules(NonGameFilter.Default);
         _testScanner.ReturnGames(new ScannedGame("Test Game", Path.Combine("games", "Test Game"), Game.Platform.Steam,
             "1"));
         _parseService.ReturnReShadeVersions(["6.5.0"]);
@@ -333,6 +336,7 @@ public class FullLibraryRefreshUseCaseTests
             new GameScannerOrchestrator([_testScanner], NullLogger<GameScannerOrchestrator>.Instance),
             new GameEntryAssembler(NullLogger<GameEntryAssembler>.Instance, _renoDXCatalog,
                 new FakeUpdateCheckService()),
-            new GameNativeBinaryInspector(_gameNativeBinaryReader));
-
+            new GameNativeBinaryInspector(_gameNativeBinaryReader),
+            new GameManifestLoader(_gameManifestSourceService,
+                new GameManifestCatalog()));
 }
