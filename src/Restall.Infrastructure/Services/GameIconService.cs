@@ -5,6 +5,7 @@ using Microsoft.Extensions.Logging;
 using Restall.Application.Helpers;
 using Restall.Application.Interfaces.Driven;
 using Restall.Application.Logging;
+using Restall.Application.Stores;
 using Restall.Infrastructure.Helpers;
 
 namespace Restall.Infrastructure.Services;
@@ -16,14 +17,16 @@ internal sealed partial class GameIconService : IGameIconService
 {
     private readonly IIconConverterService _iconConverterService;
     private readonly ILogger<GameIconService> _logger;
-
+    private readonly GameManifestCatalog _gameManifestCatalog;
     public GameIconService(
         ILogger<GameIconService> logger,
-        IIconConverterService iconConverterService
+        IIconConverterService iconConverterService,
+        GameManifestCatalog gameManifestCatalog
     )
     {
         _logger = logger;
         _iconConverterService = iconConverterService;
+        _gameManifestCatalog = gameManifestCatalog;
     }
 
     public async Task ExtractIconIfMissingAsync(string executablePath, string gameName, string iconPath)
@@ -54,13 +57,15 @@ internal sealed partial class GameIconService : IGameIconService
         }
     }
 
-    private static string? ResolveMainExecutablePath(string executableDirectory, string gameName)
+    private string? ResolveMainExecutablePath(string executableDirectory, string gameName)
     {
         if (!Directory.Exists(executableDirectory))
             return null;
 
         var exes = Directory.EnumerateFiles(executableDirectory, "*.exe")
-            .Where(e => !GameExecutableFilter.NonGameExecutable(Path.GetFileNameWithoutExtension(e)))
+            .Where(e => !GameExecutableFilter.NonGameExecutable(
+                Path.GetFileNameWithoutExtension(e),
+                _gameManifestCatalog.NonGameExecutableRules))
             .ToArray();
 
         if (exes.Length == 0) return null;

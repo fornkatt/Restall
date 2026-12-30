@@ -4,6 +4,7 @@
 using Restall.Application.DTOs;
 using Restall.Application.Helpers;
 using Restall.Application.Interfaces.Driven;
+using Restall.Application.Stores;
 using System.Collections.Immutable;
 
 namespace Restall.Application.Services;
@@ -11,11 +12,13 @@ namespace Restall.Application.Services;
 public sealed class GameNativeBinaryInspector
 {
     private readonly IGameNativeBinaryReader _gameNativeBinaryReader;
-
+    private readonly GameManifestCatalog _gameManifestCatalog;
     public GameNativeBinaryInspector(
-        IGameNativeBinaryReader gameNativeBinaryReader)
+        IGameNativeBinaryReader gameNativeBinaryReader,
+        GameManifestCatalog gameManifestCatalog)
     {
         _gameNativeBinaryReader = gameNativeBinaryReader;
+        _gameManifestCatalog = gameManifestCatalog;
     }
 
     public GameNativeBinaryFindings Inspect(string executableDirectory)
@@ -26,7 +29,8 @@ public sealed class GameNativeBinaryInspector
             return new GameNativeBinaryFindings(null, null, false);
 
         ImmutableArray<GameExecutable> gameExecutables =
-            [.. nonFilteredGameExecutables.Value.Where(ge => !GameExecutableFilter.NonGameExecutable(ge))];
+        [.. nonFilteredGameExecutables.Value.Where(ge => !GameExecutableFilter.NonGameExecutable(ge,
+            _gameManifestCatalog.NonGameExecutableRules))];
 
         var executables = ReadFileTextWhereNeeded(executableDirectory, gameExecutables);
         var dlls = ReadDllsWhereNeeded(executableDirectory, executables);

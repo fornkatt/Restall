@@ -11,31 +11,57 @@ namespace Restall.Application.Tests.ServiceTests;
 
 public class GameManifestLoaderTests
 {
+    private readonly FakeGameManifestSourceService _source = new();
+    private readonly GameManifestCatalog _catalog = new();
+
     [Fact]
     public async Task LoadAsync_FetchFails_KeepsDefaultRules()
     {
-        var source = new FakeGameManifestSourceService();
-        source.ReturnNonGameRulesFailure();
-        var catalog = new GameManifestCatalog();
-        var sut = new GameManifestLoader(source, catalog);
+        _source.ReturnNonGameRulesFailure();
+        _source.ReturnNonGameExecutableRulesFailure();
+        _source.ReturnPreferredExeFolderRulesFailure();
+        var sut = CreateLoader();
 
         await sut.LoadAsync(TestContext.Current.CancellationToken);
 
-        Assert.Same(NonGameFilter.Default, catalog.NonGameRules);
+        Assert.Same(NonGameFilter.Default, _catalog.NonGameRules);
+        Assert.Same(GameExecutableFilter.Default, _catalog.NonGameExecutableRules);
+        Assert.Same(PreferredExeFolders.Default, _catalog.PreferredExeFolderRules);
     }
 
     [Fact]
     public async Task LoadAsync_FetchSucceeds_LoadsFetchedRules()
     {
-        var expected = new NonGameRules(["Test Tool"], ["Test Suffix"]);
-        var source = new FakeGameManifestSourceService();
-        source.ReturnNonGameRules(expected);
-        var catalog = new GameManifestCatalog();
-        var sut = new GameManifestLoader(source, catalog);
+        var expectedNonGameRules = new NonGameRules(["Test Tool"], ["Test Suffix"]);
+        var expectedNonGameExecutableRules = new NonGameExecutableRules(["TestLauncher"]);
+        var expectedPreferredExeFolderRules = new PreferredExeFolderRules(["TestFolder"]);
+        _source.ReturnNonGameRules(expectedNonGameRules);
+        _source.ReturnNonGameExecutableRules(expectedNonGameExecutableRules);
+        _source.ReturnPreferredExeFolderRules(expectedPreferredExeFolderRules);
+        var sut = CreateLoader();
 
         await sut.LoadAsync(TestContext.Current.CancellationToken);
 
-        Assert.Same(expected, catalog.NonGameRules);
+        Assert.Same(expectedNonGameRules, _catalog.NonGameRules);
+        Assert.Same(expectedNonGameExecutableRules, _catalog.NonGameExecutableRules);
+        Assert.Same(expectedPreferredExeFolderRules, _catalog.PreferredExeFolderRules);
     }
 
+    [Fact]
+    public async Task LoadAsync_OneFetchFails_LoadsTheOther()
+    {
+        var expected = new NonGameExecutableRules(["TestLauncher"]);
+        _source.ReturnNonGameRulesFailure();
+        _source.ReturnNonGameExecutableRules(expected);
+        _source.ReturnPreferredExeFolderRulesFailure();
+        var sut = CreateLoader();
+
+        await sut.LoadAsync(TestContext.Current.CancellationToken);
+
+        Assert.Same(NonGameFilter.Default, _catalog.NonGameRules);
+        Assert.Same(PreferredExeFolders.Default, _catalog.PreferredExeFolderRules);
+        Assert.Same(expected, _catalog.NonGameExecutableRules);
+    }
+
+    private GameManifestLoader CreateLoader() => new(_source, _catalog);
 }

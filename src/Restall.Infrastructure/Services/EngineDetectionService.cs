@@ -168,7 +168,7 @@ internal sealed partial class EngineDetectionService : IEngineDetectionService
         var rootExeResult = GetGameExecutables(root);
         if (!rootExeResult.IsSuccess)
             return Result<string>.Error(rootExeResult.Message, rootExeResult.ErrorType, rootExeResult.Exception);
-        var subFolders = PreferredExeFolders.Subfolders;
+        var subFolders = _gameManifestCatalog.PreferredExeFolderRules.Subfolders;
 
         foreach (var sub in subFolders)
         {
@@ -227,7 +227,7 @@ internal sealed partial class EngineDetectionService : IEngineDetectionService
         return Result<string>.Error($"No game executable found under \"{root}\"", ErrorType.FileNotFound);
     }
 
-    private static Result<string[]> GetGameExecutables(string folder)
+    private Result<string[]> GetGameExecutables(string folder)
     {
         var filesResult = FileSystemHelper.GetFiles(folder, ExeSearchPattern);
         if (!filesResult.IsSuccess)
@@ -235,7 +235,9 @@ internal sealed partial class EngineDetectionService : IEngineDetectionService
 
         return Result<string[]>.Success([
             .. filesResult.Value!.Where(f =>
-                !GameExecutableFilter.NonGameExecutable(Path.GetFileNameWithoutExtension(f)))
+                !GameExecutableFilter.NonGameExecutable(
+                    Path.GetFileNameWithoutExtension(f),
+                    _gameManifestCatalog.NonGameExecutableRules))
         ]);
     }
 

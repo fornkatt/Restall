@@ -14,8 +14,9 @@ internal sealed class GameManifestSourceService : IGameManifestSourceService
 {
     internal const string HttpClientName = nameof(GameManifestSourceService);
 
-    //TODO: ADD OTHER JSON FILES ALONG THE LINE
     private const string NonGameFileName = "non-game.json";
+    private const string NonGameExecutableFileName = "non-game-executables.json";
+    private const string PreferredExeFoldersFileName = "preferred-exe-folders.json";
 
     private static readonly JsonSerializerOptions s_jsonSerializerOptions = new(JsonSerializerDefaults.Web)
     {
@@ -37,6 +38,24 @@ internal sealed class GameManifestSourceService : IGameManifestSourceService
 
     public Task<Result<NonGameRules>> FetchNonGameRulesAsync(CancellationToken cancellationToken = default) =>
         FetchManifestAsync<NonGameRules>(_restallDataUrls.Manifests + NonGameFileName, cancellationToken);
+
+    public Task<Result<NonGameExecutableRules>> FetchNonGameExecutableRulesAsync(CancellationToken cancellationToken = default) =>
+        FetchManifestAsync<NonGameExecutableRules>(_restallDataUrls.Manifests + NonGameExecutableFileName,
+            cancellationToken);
+
+    public async Task<Result<PreferredExeFolderRules>> FetchPreferredExeFolderRulesAsync(
+        CancellationToken cancellationToken = default)
+    {
+        var rulesResult = await FetchManifestAsync<PreferredExeFolderRules>(
+            _restallDataUrls.Manifests + PreferredExeFoldersFileName, cancellationToken);
+        if (!rulesResult.IsSuccess)
+            return rulesResult;
+
+        return Result<PreferredExeFolderRules>.Success(rulesResult.Value! with
+        {
+            Subfolders = [.. rulesResult.Value.Subfolders.Select(s => s.Replace('/', Path.DirectorySeparatorChar))]
+        });
+    }
 
     private async Task<Result<T>> FetchManifestAsync<T>(string url, CancellationToken cancellationToken)
         where T : class

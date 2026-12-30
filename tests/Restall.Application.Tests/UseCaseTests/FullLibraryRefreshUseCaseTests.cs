@@ -313,6 +313,8 @@ public class FullLibraryRefreshUseCaseTests
     private void ArrangeSuccessfulRefresh()
     {
         _gameManifestSourceService.ReturnNonGameRules(NonGameFilter.Default);
+        _gameManifestSourceService.ReturnNonGameExecutableRules(GameExecutableFilter.Default);
+        _gameManifestSourceService.ReturnPreferredExeFolderRules(PreferredExeFolders.Default);
         _testScanner.ReturnGames(new ScannedGame("Test Game", Path.Combine("games", "Test Game"), Game.Platform.Steam,
             "1"));
         _parseService.ReturnReShadeVersions(["6.5.0"]);
@@ -336,7 +338,7 @@ public class FullLibraryRefreshUseCaseTests
             new GameScannerOrchestrator([_testScanner], NullLogger<GameScannerOrchestrator>.Instance),
             new GameEntryAssembler(NullLogger<GameEntryAssembler>.Instance, _renoDXCatalog,
                 new FakeUpdateCheckService()),
-            new GameNativeBinaryInspector(_gameNativeBinaryReader),
+            new GameNativeBinaryInspector(_gameNativeBinaryReader, new GameManifestCatalog()),
             new GameManifestLoader(_gameManifestSourceService,
                 new GameManifestCatalog()));
 }

@@ -22,4 +22,9 @@ namespace Restall.Application.Interfaces.Driven;
 public interface IGameManifestSourceService
 {
     Task<Result<NonGameRules>> FetchNonGameRulesAsync(CancellationToken cancellationToken = default);
+    Task<Result<NonGameExecutableRules>> FetchNonGameExecutableRulesAsync(CancellationToken cancellationToken = default);
+    Task<Result<PreferredExeFolderRules>> FetchPreferredExeFolderRulesAsync(CancellationToken cancellationToken = default);
+
+
+
 }

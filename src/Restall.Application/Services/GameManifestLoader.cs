@@ -21,10 +21,23 @@ public sealed class GameManifestLoader
 
     public async Task LoadAsync(CancellationToken cancellationToken = default)
     {
-        var nonGamesResult = await _gameManifestSourceService.FetchNonGameRulesAsync(cancellationToken);
-        if (!nonGamesResult.IsSuccess)
-            return;
-        _gameManifestCatalog.LoadNonGameRules(nonGamesResult.Value!);
-    }
+        var nonGameRulesTask = _gameManifestSourceService.FetchNonGameRulesAsync(cancellationToken);
+        var nonGameExecutableRulesTask = _gameManifestSourceService.FetchNonGameExecutableRulesAsync(cancellationToken);
+        var preferredExeFoldersRulesTask =
+            _gameManifestSourceService.FetchPreferredExeFolderRulesAsync(cancellationToken);
+        await Task.WhenAll(nonGameRulesTask, nonGameExecutableRulesTask, preferredExeFoldersRulesTask);
 
+        var nonGameRulesResult = nonGameRulesTask.Result;
+        if (nonGameRulesResult.IsSuccess)
+            _gameManifestCatalog.LoadNonGameRules(nonGameRulesResult.Value!);
+
+        var nonGameExecutableRulesResult = nonGameExecutableRulesTask.Result;
+        if (nonGameExecutableRulesResult.IsSuccess)
+            _gameManifestCatalog.LoadNonGameExecutableRules(nonGameExecutableRulesResult.Value!);
+
+        var preferredExeFolderRulesResult = preferredExeFoldersRulesTask.Result;
+        if (preferredExeFolderRulesResult.IsSuccess)
+            _gameManifestCatalog.LoadPreferredExeFolderRules(preferredExeFolderRulesResult.Value!);
+
+    }
 }
